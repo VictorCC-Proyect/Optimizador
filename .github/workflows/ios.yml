@@ -1,0 +1,38 @@
+name: Compilar app iPhone
+
+on:
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar XcodeGen
+        run: brew install xcodegen
+      - name: Generar proyecto de Xcode
+        working-directory: ios
+        run: xcodegen generate
+      - name: Compilar
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Optimizador.xcodeproj -scheme Optimizador -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tee build.log | grep -E "error:|warning: .*Sources|BUILD" || true
+          test -d build/Build/Products/Release-iphoneos/Optimizador.app
+      - name: Crear Optimizador.ipa (sin firmar)
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Optimizador.app Payload/
+          zip -qry Optimizador.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Optimizador-iPhone
+          path: ios/Optimizador.ipa
