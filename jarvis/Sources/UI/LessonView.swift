@@ -45,7 +45,7 @@ struct LessonView: View {
                     Menu {
                         Button("Hablar más despacio", systemImage: "tortoise") { lesson.setPace(-0.05) }
                         Button("Hablar más rápido", systemImage: "hare") { lesson.setPace(0.05) }
-                        Button("Hazme un quiz", systemImage: "questionmark.bubble") { openQuiz() }
+                        Button("Hazme un quiz", systemImage: "questionmark.bubble") { openQuiz() }.disabled(lesson.phase == .preparing)
                         Button("Ver la clase por escrito", systemImage: "doc.plaintext") { openNotes() }
                     } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel("Más opciones")
                 }
