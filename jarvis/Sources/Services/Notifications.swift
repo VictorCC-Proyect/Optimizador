@@ -99,16 +99,21 @@ final class Notifications: NSObject, ObservableObject {
 }
 
 extension Notifications: UNUserNotificationCenterDelegate {
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+    // Con las versiones `async` de estos métodos, iOS recibe la respuesta fuera del hilo principal y puede cerrar la app.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
+        done([.banner, .list, .sound])
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let content = response.notification.request.content
-        let info = content.userInfo as? [String: String] ?? [:]
-        let action = response.actionIdentifier, category = content.categoryIdentifier
-        await MainActor.run { Notifications.shared.handle(action: action, category: category, info: info, content: content) }
-        // Con la app cerrada iOS da pocos segundos: se reprograma antes de terminar.
-        await Store.shared.syncServices()
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler done: @escaping () -> Void) {
+        Task { @MainActor in
+            let content = response.notification.request.content
+            Notifications.shared.handle(action: response.actionIdentifier, category: content.categoryIdentifier,
+                                        info: content.userInfo as? [String: String] ?? [:], content: content)
+            // Con la app cerrada iOS da pocos segundos: se reprograma antes de terminar.
+            await Store.shared.syncServices()
+            done()
+        }
     }
 }

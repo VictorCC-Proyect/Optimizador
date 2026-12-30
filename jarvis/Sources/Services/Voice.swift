@@ -17,7 +17,7 @@ final class Voice: NSObject, ObservableObject {
     /// Se llama con lo que dijiste cuando terminas de hablar.
     var onCommand: ((String) -> Void)?
 
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     private let synth = AVSpeechSynthesizer()
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "es-MX")) ?? SFSpeechRecognizer(locale: Locale(identifier: "es-ES"))
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -97,6 +97,8 @@ final class Voice: NSObject, ObservableObject {
             if mode == .waiting, recognizer?.supportsOnDeviceRecognition == true { req.requiresOnDeviceRecognition = true }
             request = req
 
+            // Uno nuevo cada vez: así toma el micrófono actual aunque hayas conectado audífonos.
+            engine = AVAudioEngine()
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
             guard format.sampleRate > 0, format.channelCount > 0 else {
