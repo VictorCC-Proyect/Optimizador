@@ -11,4 +11,5 @@ app.games = {
 };
 app.homeScene = () => (app.hub ||= new Hub(app));
 if (__DEV__) { expose(app); if (/estudio/.test(location.hash)) app.homeScene = () => new Studio(app); }
-app.go(app.homeScene, { title: 'Alebria', tip: 'Tallando las islas…' });
+const demo = /demo=(\w+)/.exec(location.hash); // para las capturas automáticas
+if (demo && app.games[demo[1]]) app.play(demo[1], { demo: true }); else app.go(app.homeScene, { title: 'Alebria', tip: 'Tallando las islas…' });

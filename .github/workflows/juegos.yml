@@ -1,0 +1,90 @@
+name: Compilar Alebria (juegos para iPhone)
+
+on:
+  push:
+    paths:
+      - "juegos/**"
+      - ".github/workflows/juegos.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: juegos/package-lock.json
+      - name: Armar los juegos
+        working-directory: juegos
+        run: |
+          npm ci
+          node build.mjs
+          rm -rf ios/www && cp -R dist ios/www && ls -lh ios/www
+      - run: brew install xcodegen
+      - name: Generar proyecto de Xcode
+        working-directory: juegos/ios
+        run: xcodegen generate
+      - name: Compilar
+        working-directory: juegos/ios
+        run: |
+          set +e
+          xcodebuild -version
+          xcodebuild -project Alebria.xcodeproj -scheme Alebria -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > build.log 2>&1
+          code=$?
+          grep -E "error:|warning: .*|BUILD" build.log | sort -u | head -60
+          exit $code
+      - name: Crear Alebria.ipa (sin firmar)
+        working-directory: juegos/ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Alebria.app Payload/
+          test -f Payload/Alebria.app/www/app.js
+          zip -qry Alebria.ipa Payload
+          ls -lh Alebria.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Alebria-iPhone
+          path: juegos/ios/Alebria.ipa
+
+  # Tarda más: solo a mano o cuando el mensaje del commit dice [capturas].
+  capturas:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[capturas]')
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: juegos/package-lock.json
+      - run: brew install xcodegen
+      - name: Compilar para el simulador
+        working-directory: juegos
+        run: |
+          npm ci && node build.mjs && rm -rf ios/www && cp -R dist ios/www
+          cd ios && xcodegen generate
+          set +e
+          xcodebuild -project Alebria.xcodeproj -scheme Alebria -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1
+          code=$?
+          grep -E "error:|BUILD" build.log | sort -u | head -60
+          exit $code
+      - name: Capturas en el simulador del iPhone 14 Pro Max
+        working-directory: juegos/ios
+        run: ./capturas.sh build/Build/Products/Debug-iphonesimulator/Alebria.app capturas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Alebria-capturas
+          path: juegos/ios/capturas

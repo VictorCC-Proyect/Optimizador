@@ -1,0 +1,5 @@
+// Dibuja el icono de la app con el propio motor: HASH='&estudio' node pruebas/correr.cjs pruebas/icono.js 1024 1024 carpeta
+const s = A.scene; document.getElementById('ui').style.display = 'none'; document.getElementById('iris').style.display = 'none'; s.floor.visible = false; s.relight('sueno');
+const r = window.FL.roseta(3.1, { w: 0.62, luna: 0, glow: 0.75, cols: ['#24108a', '#5b1fd0', '#ffc928', '#14d6c9', '#ff8a00', '#fff3c4'] }); r.rotation.x = Math.PI / 2; r.position.set(0, 1.0, -1.5); s.scene.add(r);
+const c = new window.Character({ head: 'jaguar', palette: 'fiesta', style: 'clasico', tail: 'none', eyes: { size: 0.86, pupil: 0.46 }, h: 0.0135 }, {}); c.setMood('feliz'); s.scene.add(c.root); c.yaw = 0.16; c.look && c.lookT.set(-0.12, 0.03); for (let i = 0; i < 40; i++) { c.blinkT = 9; c.update(1 / 30); } c.roll = 0.05; c.update(0.001);
+const h = c.height; s.sun.position.set(-3, 6, 7); s.look(0, h * 0.78, h * 2.0, 0.02, h * 0.765, 0, 27); s.p.vig = 0.12; s.p.grain = 0; s.p.bloom = 0.5; s.update = () => {}; A.step(1 / 60); s.look(0, h * 0.78, h * 2.0, 0.02, h * 0.765, 0, 27); await foto('icono');

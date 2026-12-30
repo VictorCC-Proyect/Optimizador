@@ -33,7 +33,7 @@ export class App {
   resize() { const W = Math.round(this.w * this.dpr), H = Math.round(this.h * this.dpr); if (W < 4 || H < 4) return; this.r.setSize(W, H, false); this.post.setSize(W, H); this.input.stickEl?.classList.remove('on'); const s = this.scene; if (s) { s.cam.aspect = this.w / this.h; s.resize?.(this.w, this.h); s.cam.updateProjectionMatrix(); } this.ui.onResize?.(); }
   // Baja o sube la resolución según qué tan fluido va.
   adapt(ms) {
-    if (this.q !== 'auto' || this.busy || ms > 90) return; this.ema += (ms - this.ema) * 0.04; this.adT += ms / 1000; if (this.adT < 1.4) return;
+    if (this.q !== 'auto' || this.busy || ms > 90 || window.__LPM__) return; this.ema += (ms - this.ema) * 0.04; this.adT += ms / 1000; if (this.adT < 1.4) return;
     if (this.ema > 19.4 && this.dpr > 1.2) { this.dpr = Math.max(1.2, this.dpr * (this.ema > 26 ? 0.8 : 0.89)); this.fails++; this.adT = 0; this.adOk = 0; this.ema = 16.7; this.resize(); } else if (this.ema < 17.4) { this.adOk += ms / 1000; if (this.adOk > 14 + this.fails * 25 && this.dpr < this.cap) { this.dpr = Math.min(this.cap, this.dpr * 1.08); this.adOk = 0; this.adT = 0; this.resize(); } }
   }
   frame(now) { requestAnimationFrame(this._f); const ms = now - this.last; this.last = now; if (this.testing || document.hidden || this.lost) return; this.adapt(ms); this.step(Math.min(ms / 1000, 0.05)); this.draw(); }
