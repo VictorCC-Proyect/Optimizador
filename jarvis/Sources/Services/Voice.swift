@@ -19,6 +19,8 @@ final class Voice: NSObject, ObservableObject {
 
     /// Mientras hay una clase en vivo, lo que oye y lo que dice le toca al maestro y no a la pantalla principal.
     struct Classroom {
+        /// Clase que lo puso, para que al cerrarse no quite el de otra.
+        let lesson: UUID
         /// Palabras del tema, para que el dictado las reconozca.
         var words: [String]
         var heard: (String) -> Void

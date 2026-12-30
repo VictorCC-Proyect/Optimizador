@@ -77,6 +77,8 @@ struct HomeView: View {
         Task {
             let tab = router.tab
             let answer = await brain.ask(clean)
+            // Si mientras tanto empezó una clase, la respuesta queda escrita sin interrumpir al maestro.
+            guard voice.classroom == nil else { return }
             let s = store.data.settings
             if s.voiceReplies || spoken {
                 voice.speak(answer, settings: s, thenListen: spoken && s.keepListening && router.tab == tab)

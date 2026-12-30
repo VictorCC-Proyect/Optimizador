@@ -41,7 +41,7 @@ struct LessonView: View {
             .navigationTitle(lesson.session?.topic ?? "Clase")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Salir") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Salir") { leave() } }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button("Hablar más despacio", systemImage: "tortoise") { lesson.setPace(-0.05) }
@@ -57,8 +57,9 @@ struct LessonView: View {
         .onDisappear { if quiz == nil { lesson.close() } }
         .onChange(of: scene) { _, s in if s == .background { lesson.pause() } }
         // Otra pantalla pidió abrirse: Siri, un aviso o el resultado del quiz.
-        .onChange(of: router.tab) { dismiss() }
-        .onChange(of: router.tutorSession) { dismiss() }
+        .onChange(of: router.tab) { leave() }
+        .onChange(of: router.school) { leave() }
+        .onChange(of: router.tutorSession) { if router.tutorSession != nil { leave() } }
         .animation(.easeOut(duration: 0.25), value: lesson.phase)
     }
 
@@ -71,7 +72,9 @@ struct LessonView: View {
     }
 
     private func openQuiz() { lesson.pause(); if let s = lesson.session, !s.messages.isEmpty { quiz = QuizRequest(session: s) } }
-    private func openNotes() { let id = lesson.id; dismiss(); notes(id) }
+    private func openNotes() { let id = lesson.id; leave(); notes(id) }
+    /// Suelta la voz de inmediato, sin esperar a que termine la animación de cierre.
+    private func leave() { lesson.close(); dismiss() }
 
     private func badge(_ t: String) -> some View {
         Text(t).font(.caption.weight(.semibold)).foregroundStyle(Chalk.edge).padding(.horizontal, 10).padding(.vertical, 5).background(Chalk.yellow, in: Capsule()).padding(16)

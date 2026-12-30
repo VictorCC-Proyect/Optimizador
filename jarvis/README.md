@@ -5,7 +5,7 @@ Asistente personal con voz para la escuela, el día a día y el dinero. App nati
 | Pestaña | Qué hace |
 |---|---|
 | 🔵 **Jarvis** | Háblale o escríbele: agrega tareas, clases, gastos, metas y recordatorios, y te dice qué tienes hoy. Muestra lo que hizo y puedes deshacerlo |
-| 🎓 **Escuela** | **Horario** semanal (a mano o leyendo una foto), **Tareas** con recordatorios, faltas y calificaciones («¿cuánto necesito para pasar?»), **Temas** vistos con repasos y tarjetas, y **Maestro IA** que explica, hace quizzes y lee fotos del pizarrón o PDF |
+| 🎓 **Escuela** | **Horario** semanal (a mano o leyendo una foto), **Tareas** con recordatorios, faltas y calificaciones («¿cuánto necesito para pasar?»), **Temas** vistos con repasos y tarjetas, y **Maestro IA** que da la clase en vivo (explica con su voz mientras escribe en un pizarrón, y puedes interrumpirlo para pedir otro ejemplo, que lo explique distinto o lo que necesites), contesta por escrito, hace quizzes y lee fotos del pizarrón o PDF |
 | 📅 **Mi día** | Línea del día, huecos libres y choques de horario, **Gym** con racha, **Sueño** (a qué hora dormir según tu primera clase), **Hábitos** y modo enfoque |
 | 💵 **Dinero** | Disponible y ahorrado, ingresos y pagos fijos, gastos por categoría y **Metas** con cuánto apartar en cada pago |
 

@@ -25,6 +25,8 @@ final class LiveLesson: ObservableObject {
     @Published private(set) var said = ""
 
     let id: UUID
+    private let token = UUID()
+    private var started = false, closed = false
     private let store = Store.shared, voice = Voice.shared
     private var steps: [LessonStep] = []
     private var index = -1
@@ -51,10 +53,11 @@ final class LiveLesson: ObservableObject {
     // MARK: Abrir y cerrar
 
     func start() {
-        guard voice.classroom == nil else { return }
+        guard !started else { return }
+        started = true
         voice.stop()
         let topic = session?.topic ?? ""
-        voice.classroom = .init(words: topic.isEmpty ? [] : [topic],
+        voice.classroom = .init(lesson: token, words: topic.isEmpty ? [] : [topic],
                                 heard: { [weak self] in self?.heard($0) },
                                 silence: { [weak self] in self?.quiet() },
                                 progress: { [weak self] in self?.progress($0, $1) },
@@ -62,16 +65,20 @@ final class LiveLesson: ObservableObject {
                                 interrupted: { [weak self] in self?.interrupted() })
         UIApplication.shared.isIdleTimerDisabled = true
         ask(Tutor.pending.removeValue(forKey: id) ?? "Sigamos la clase en el pizarrón: retoma donde íbamos.")
+        said = "" // esa petición la armó la app
     }
 
     func close() {
+        guard started, !closed else { return }
+        closed = true
         save()
         turn += 1
         work?.cancel(); gap?.cancel()
+        UIApplication.shared.isIdleTimerDisabled = false
+        guard voice.classroom?.lesson == token else { return }
         voice.classroom = nil
         voice.hush()
         voice.stop()
-        UIApplication.shared.isIdleTimerDisabled = false
     }
 
     // MARK: El alumno
@@ -128,6 +135,8 @@ final class LiveLesson: ObservableObject {
 
     func setPace(_ change: Double) {
         pace = max(-0.12, min(0.12, pace + change))
+        // Repite lo que iba diciendo, ya con la nueva velocidad.
+        guard phase == .explaining || phase == .listening else { return }
         voice.hush()
         if index >= 0, index < steps.count { play() } else { quiet() }
     }
@@ -267,7 +276,6 @@ final class LiveLesson: ObservableObject {
     /// Terminó de explicar: pregunta y se queda escuchando.
     private func end() {
         save()
-        unsaid = []
         if let failure { phase = .failed(failure) }
         else if closing { phase = .finished }
         else { listen() }
