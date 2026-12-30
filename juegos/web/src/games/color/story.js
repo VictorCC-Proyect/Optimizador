@@ -8,7 +8,7 @@ import { Quad } from '../../gfx/quad.js';
 import { Character } from '../../gfx/character.js';
 import { sculpt } from '../../gfx/sculpt.js';
 import { prop, sculptMat } from '../../gfx/props.js';
-import { roseta } from '../../gfx/floors.js';
+import { roseta, disco } from '../../gfx/floors.js';
 import { REG, MESAS, CENOTES, PATHS } from './world.js';
 import { Npc } from './gota.js';
 import { CAST, NINOS } from './cast.js';
@@ -29,7 +29,6 @@ const CHAT = {
 };
 // Mallas propias de la historia
 const flor = () => sculpt((m, Z) => { Z('p', { axis: [0, 1, 0], up: [0, 0, 1], polar: true, len: 1 }, { pat: 'petalos', u: 22, v: 6, base: '#ff9d1c', base2: '#ff5a00', c1: '#ffd23f', c2: '#fff3c4', glow: 0.35 }); m.ell([0, 0, 0], [0.9, 0.3, 0.9]); for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; m.ell([Math.cos(a) * 0.82, -0.04, Math.sin(a) * 0.82], [0.24, 0.13, 0.17], { rot: [0, -a, 0.25], k: 0.04 }); } Z('c', { axis: [0, 1, 0], up: [0, 0, 1], polar: true, k: 0.03 }, { pat: 'puntos', u: 16, v: 5, base: '#e0163e', base2: '#ff2d7e', c1: '#ffd23f', c2: '#fff', glow: 0.5 }); m.ell([0, 0.17, 0], [0.42, 0.18, 0.42]); }, { h: 0.034 });
-const disco = () => sculpt((m, Z) => { Z('t', { o: [0, 0, 0], axis: [0, 1, 0], up: [0, 0, 1], polar: true, plano: true, len: 1 }, { pat: 'petalos', u: 26, v: 9, base: '#5b1fb0', base2: '#ff2d7e', c1: '#ffd23f', c2: '#14d6c9', glow: 0.35 }); m.cap([0, -0.09, 0], [0, -0.05, 0], 0.93, 0.93); m.box([0, 0.5, 0], [1.2, 0.5, 1.2], 0.01, { sub: true }); m.box([0, -0.7, 0], [1.2, 0.5, 1.2], 0.01, { sub: true }); Z('b', { o: [0, 0, 0], axis: [0, 1, 0], up: [0, 0, 1], polar: true, k: 0.02 }, { pat: 'greca', u: 60, v: 4, base: '#ffb01f', base2: '#ff6a00', c1: '#5b1fb0', c2: '#fff3c4', glow: 0.25 }); m.tor([0, -0.06, 0], 0.95, 0.055, { rot: [Math.PI / 2, 0, 0] }); Z('r', { o: [0, -0.2, 0], axis: [0, -1, 0], polar: true, k: 0.05 }, { pat: 'zigzag', u: 14, v: 6, base: '#8a5a33', base2: '#5b3216', c1: '#ffd23f', c2: '#ff8fc4', glow: 0.1 }); m.chain([[0, -0.2, 0, 0.62], [0, -0.42, 0, 0.36], [0.02, -0.72, 0, 0.12]]); }, { h: 0.036, edgeW: 0.006 });
 const campana = () => sculpt((m, Z) => { Z('c', { axis: [0, 1, 0], up: [0, 0, 1], len: 1 }, { pat: 'greca', u: 14, v: 4, base: '#ffb01f', base2: '#e8702a', c1: '#7a0f4b', c2: '#fff3c4', glow: 0.3, rough: 0.2 }); m.chain([[0, 0.9, 0, 0.2], [0, 0.55, 0, 0.34], [0, 0.25, 0, 0.42], [0, 0.08, 0, 0.56]]); m.ell([0, 0, 0], [0.42, 0.16, 0.42], { sub: true, k: 0.04 }); Z('b', { axis: [0, 1, 0], len: 0.3, k: 0.02 }, { pat: 'liso', base: '#ff2d7e', base2: '#c4246e' }); m.ell([0, 0.02, 0], 0.13); m.tor([0, 1.14, 0], 0.11, 0.035); }, { h: 0.026 });
 const gema = () => sculpt((m, Z) => { Z('g', { axis: [0, 1, 0], up: [0, 0, 1], polar: true, len: 1 }, { pat: 'espiral', u: 8, v: 5, base: '#14d6c9', base2: '#8d3cff', c1: '#fff3c4', c2: '#ffd23f', glow: 1.1, rough: 0.1 }); m.cap([0, -0.2, 0], [0, 0.24, 0], 0.3, 0.2); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; m.ell([Math.cos(a) * 0.3, 0.02, Math.sin(a) * 0.3], [0.12, 0.3, 0.12], { k: 0.05 }); } Z('o', { axis: [0, 1, 0], k: 0.02 }, { pat: 'puntos', u: 14, v: 3, base: '#ffd23f', base2: '#ff8a00', c1: '#fff', c2: '#fff', glow: 0.6 }); m.tor([0, 0, 0], 0.42, 0.05, { rot: [Math.PI / 2, 0, 0] }); }, { h: 0.024 });
 

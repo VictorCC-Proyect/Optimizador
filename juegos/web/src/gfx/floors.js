@@ -1,6 +1,7 @@
 // Pisos decorados: anillos de figuras que siguen al centro (rosetón). El tamaño de los dibujos va en metros.
 import * as THREE from 'three';
 import { paintShared } from './paint.js';
+import { sculpt } from './sculpt.js';
 const col = (c) => new THREE.Color(c);
 // o.cols: [fondo1, fondo2, figura1, figura2, línea], o.w ancho de cada anillo, o.glow brillo propio
 export function rosetaMat(R, o = {}) {
@@ -34,3 +35,5 @@ vec3 roseta(){
 const G = { v: null };
 // Disco horizontal de radio R (los dibujos se adaptan al tamaño)
 export function roseta(R, o = {}) { const g = (G.v ||= new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2)); const m = new THREE.Mesh(g, rosetaMat(R, o)); m.scale.setScalar(R); m.receiveShadow = true; return m; }
+// Isla flotante de radio 1: orilla labrada y raíz de madera que cuelga
+export const disco = (c = ['#ffb01f', '#ff6a00', '#5b1fb0', '#8a5a33', '#5b3216']) => sculpt((m, Z) => { Z('t', { o: [0, 0, 0], axis: [0, 1, 0], up: [0, 0, 1], polar: true, plano: true, len: 1 }, { pat: 'petalos', u: 26, v: 9, base: '#5b1fb0', base2: '#ff2d7e', c1: '#ffd23f', c2: '#14d6c9', glow: 0.35 }); m.cap([0, -0.09, 0], [0, -0.05, 0], 0.93, 0.93); m.box([0, 0.5, 0], [1.2, 0.5, 1.2], 0.01, { sub: true }); m.box([0, -0.7, 0], [1.2, 0.5, 1.2], 0.01, { sub: true }); Z('b', { o: [0, 0, 0], axis: [0, 1, 0], up: [0, 0, 1], polar: true, k: 0.02 }, { pat: 'greca', u: 60, v: 4, base: c[0], base2: c[1], c1: c[2], c2: '#fff3c4', glow: 0.25 }); m.tor([0, -0.06, 0], 0.95, 0.055, { rot: [Math.PI / 2, 0, 0] }); Z('r', { o: [0, -0.2, 0], axis: [0, -1, 0], polar: true, k: 0.05 }, { pat: 'zigzag', u: 14, v: 6, base: c[3], base2: c[4], c1: c[0], c2: '#ff8fc4', glow: 0.1 }); m.chain([[0, -0.2, 0, 0.62], [0, -0.42, 0, 0.36], [0.02, -0.72, 0, 0.12]]); }, { h: 0.036, edgeW: 0.006 });
