@@ -17,6 +17,20 @@ final class Voice: NSObject, ObservableObject {
     /// Se llama con lo que dijiste cuando terminas de hablar.
     var onCommand: ((String) -> Void)?
 
+    /// Mientras hay una clase en vivo, lo que oye y lo que dice le toca al maestro y no a la pantalla principal.
+    struct Classroom {
+        /// Palabras del tema, para que el dictado las reconozca.
+        var words: [String]
+        var heard: (String) -> Void
+        var silence: () -> Void
+        /// Avance de lo que está diciendo: posición y largo en UTF-16.
+        var progress: (Int, Int) -> Void
+        var spoken: () -> Void
+        /// Algo de fuera cortó la voz: una llamada o salir de la app.
+        var interrupted: () -> Void
+    }
+    var classroom: Classroom?
+
     private var engine = AVAudioEngine()
     private let synth = AVSpeechSynthesizer()
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "es-MX")) ?? SFSpeechRecognizer(locale: Locale(identifier: "es-ES"))
@@ -28,6 +42,8 @@ final class Voice: NSObject, ObservableObject {
     private var viaWakeWord = false
     private var tapInstalled = false
     private var relisten = false
+    /// Lo que se está diciendo ahora; los avisos atrasados de frases anteriores se ignoran.
+    private var utterance: ObjectIdentifier?
 
     private override init() {
         super.init()
@@ -75,7 +91,9 @@ final class Voice: NSObject, ObservableObject {
     func waitForName() async { await begin(.waiting) }
 
     private func begin(_ mode: Phase) async {
-        guard phase != .thinking, await permitted() else { return }
+        let inClass = classroom != nil
+        // Si la clase se cerró mientras iOS pedía permiso, ya no hay que escuchar.
+        guard phase != .thinking, await permitted(), inClass == (classroom != nil) else { return }
         stopCapture()
         if phase == .speaking { phase = .idle }
         synth.stopSpeaking(at: .immediate)
@@ -93,7 +111,7 @@ final class Voice: NSObject, ObservableObject {
             let req = SFSpeechAudioBufferRecognitionRequest()
             req.shouldReportPartialResults = true
             req.addsPunctuation = mode == .listening
-            req.contextualStrings = ["Jarvis"] + Store.shared.data.subjects.map(\.name) + Store.shared.data.money.goals.map(\.name)
+            req.contextualStrings = ["Jarvis"] + Store.shared.data.subjects.map(\.name) + Store.shared.data.money.goals.map(\.name) + (classroom?.words ?? [])
             if mode == .waiting, recognizer?.supportsOnDeviceRecognition == true { req.requiresOnDeviceRecognition = true }
             request = req
 
@@ -116,8 +134,8 @@ final class Voice: NSObject, ObservableObject {
                     Task { @MainActor in self?.heard(text, final: final, failed: failed, id) }
                 }
             }
-            // Escuchando: 7 s para empezar a hablar. En espera: se reinicia cada 50 s para no acumular audio.
-            wait(mode == .listening ? 7 : 50, id) { [weak self] in
+            // Escuchando: 7 s para empezar a hablar (10 en clase, para pensar). En espera: se reinicia cada 50 s para no acumular audio.
+            wait(mode == .waiting ? 50 : classroom == nil ? 7 : 10, id) { [weak self] in
                 guard let self else { return }
                 if mode == .waiting { Task { await self.waitForName() } } else { self.settle(handsFree: Store.shared.data.settings.handsFree) }
             }
@@ -162,7 +180,7 @@ final class Voice: NSObject, ObservableObject {
                 armSilence(command.isEmpty ? 6 : 1.6, id)
             } else if phase == .listening {
                 let new = viaWakeWord ? (WakeWord.command(in: text) ?? transcript) : text
-                if new != transcript { transcript = new; armSilence(1.6, id) }
+                if new != transcript { transcript = new; armSilence(classroom == nil ? 1.6 : 2.2, id) }
             }
         }
         guard final || failed else { return }
@@ -194,13 +212,14 @@ final class Voice: NSObject, ObservableObject {
         let text = transcript.trimmed
         stopCapture()
         phase = .thinking
-        onCommand?(text)
+        if let classroom { classroom.heard(text) } else { onCommand?(text) }
     }
 
     /// Vuelve al reposo, o a esperar su nombre si está el modo manos libres.
     func settle(handsFree: Bool) {
         stopCapture()
         phase = .idle
+        if let classroom { release(); classroom.silence(); return }
         if handsFree, UIApplication.shared.applicationState == .active { Task { await waitForName() } } else { release() }
     }
 
@@ -210,6 +229,14 @@ final class Voice: NSObject, ObservableObject {
         synth.stopSpeaking(at: .immediate)
         if phase != .thinking { phase = .idle }
         release()
+        classroom?.interrupted()
+    }
+
+    /// Deja de hablar o de escuchar sin salir de la clase.
+    func hush() {
+        stopCapture()
+        phase = .idle
+        synth.stopSpeaking(at: .immediate)
     }
 
     private func stopCapture() {
@@ -246,6 +273,7 @@ final class Voice: NSObject, ObservableObject {
         u.pitchMultiplier = 0.95
         relisten = thenListen
         phase = .speaking
+        utterance = ObjectIdentifier(u)
         synth.speak(u)
     }
 
@@ -263,9 +291,10 @@ final class Voice: NSObject, ObservableObject {
         id.flatMap(AVSpeechSynthesisVoice.init(identifier:)) ?? voices.first ?? AVSpeechSynthesisVoice(language: "es-MX")
     }
 
-    private func spoke(completed: Bool) {
-        guard phase == .speaking, !synth.isSpeaking else { return }
+    private func spoke(_ id: ObjectIdentifier, completed: Bool) {
+        guard phase == .speaking, id == utterance, !synth.isSpeaking else { return }
         phase = .idle
+        if let classroom { if completed { classroom.spoken() } else { classroom.interrupted() }; return }
         if completed, relisten { relisten = false; Task { await listen() } }
         else { settle(handsFree: Store.shared.data.settings.handsFree) }
     }
@@ -273,10 +302,16 @@ final class Voice: NSObject, ObservableObject {
 
 extension Voice: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
-        Task { @MainActor in self.spoke(completed: true) }
+        let id = ObjectIdentifier(u)
+        Task { @MainActor in self.spoke(id, completed: true) }
     }
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) {
-        Task { @MainActor in self.spoke(completed: false) }
+        let id = ObjectIdentifier(u)
+        Task { @MainActor in self.spoke(id, completed: false) }
+    }
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, willSpeakRangeOfSpeechString range: NSRange, utterance u: AVSpeechUtterance) {
+        let id = ObjectIdentifier(u), total = u.speechString.utf16.count
+        Task { @MainActor in if id == self.utterance { self.classroom?.progress(range.location, total) } }
     }
 }
 

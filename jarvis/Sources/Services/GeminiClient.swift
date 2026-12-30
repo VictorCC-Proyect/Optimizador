@@ -100,9 +100,9 @@ struct GeminiClient {
     }
 
     /// Respuesta palabra por palabra. `onText` recibe el texto acumulado.
-    func stream(system: String, contents: [JSON], onText: @escaping @MainActor (String) -> Void) async throws -> String {
+    func stream(system: String, contents: [JSON], schema: JSON? = nil, quick: Bool = false, onText: @escaping @MainActor (String) -> Void) async throws -> String {
         try await attempt(deep: true, pinned: nil) { model in
-            let body = Gemini.body(system: system, contents: contents, model: model, quick: false)
+            let body = Gemini.body(system: system, contents: contents, schema: schema, model: model, quick: quick)
             do {
                 let (bytes, response) = try await Self.session.bytes(for: request("\(Gemini.base)/models/\(model):streamGenerateContent?alt=sse", body: body))
                 let status = (response as? HTTPURLResponse)?.statusCode ?? 0

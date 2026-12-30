@@ -25,10 +25,13 @@ shot() { # nombre, espera, argumentos…
 }
 FAILED=0
 shot 00-bienvenida 8
-for s in jarvis horario tareas temas maestro dia gym sueno habitos dinero movimientos metas ajustes clase quiz tarjetas enfoque materia editar-tarea editar-meta foto; do
+for s in jarvis horario tareas temas maestro dia gym sueno habitos dinero movimientos metas ajustes clase clase-viva clase-ejemplo clase-pregunta clase-tabla clase-ciclo quiz tarjetas enfoque materia editar-tarea editar-meta foto; do
   shot "$s" 4 -demo -screen "$s"
 done
 for s in horario temas dia gym sueno dinero; do
   shot "$s-abajo" 4 -demo -screen "$s" -abajo
 done
+# La clase de verdad, con voz: a los 5 s apenas empieza y a los 22 s ya debe haber avanzado sola.
+shot clase-real-1 5 -demo -screen clase-real
+shot clase-real-2 22 -demo -screen clase-real
 exit $FAILED

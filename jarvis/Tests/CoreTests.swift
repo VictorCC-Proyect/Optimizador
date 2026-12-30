@@ -395,6 +395,79 @@ final class CoreTests: XCTestCase {
         XCTAssertThrowsError(try StoreCodec.decode(Data("{}".utf8)))
     }
 
+    // MARK: Clase en vivo
+
+    private let turn = #"""
+    {"accion":"otra_forma","pasos":[
+      {"borrar":true,"voz":"Vamos de otra forma. Piensa en un **coche**.","pizarron":[{"tipo":"titulo","texto":"Derivada"},{"tipo":"formula","texto":"x² → 2x"}]},
+      {"voz":"Mira la llave } y las \"comillas\".","pizarron":[{"tipo":"tabla","lineas":["Función | Derivada","x² | 2x","5"]},{"tipo":"barras","lineas":["Proteína: 30 g","Grasa: 1,200 mg","nada"]}]},
+      {"voz":"","pizarron":[]},
+      {"voz":"¿Cuál es la de equis al cubo?","pizarron":[{"tipo":"pregunta","texto":"¿x³?"},{"tipo":"ciclo","lineas":["A","B","C"]},{"tipo":"mapa","texto":"Centro","lineas":["Uno","Dos"]}]}
+    ],"opciones":["3x²","x²"],"fin":false}
+    """#
+
+    func testLessonTurn() {
+        let t = LessonTurn.parse(turn)
+        XCTAssertEqual(t.action, .otraForma)
+        XCTAssertEqual(t.steps.count, 3) // el paso vacío se ignora
+        XCTAssertTrue(t.steps[0].clear)
+        XCTAssertEqual(t.steps[0].say, "Vamos de otra forma. Piensa en un coche.")
+        XCTAssertEqual(t.steps[0].board, [.title("Derivada"), .formula("x² → 2x")])
+        XCTAssertEqual(t.steps[1].board[0], .table([["Función", "Derivada"], ["x²", "2x"], ["5", ""]]))
+        XCTAssertEqual(t.steps[1].board[1], .bars([.init(label: "Proteína", value: 30, shown: "30 g"), .init(label: "Grasa", value: 1200, shown: "1,200 mg")]))
+        XCTAssertEqual(t.steps[2].board, [.question("¿x³?"), .flow(["A", "B", "C"], loop: true), .map("Centro", ["Uno", "Dos"])])
+        XCTAssertEqual(t.replies, ["3x²", "x²"])
+        XCTAssertFalse(t.done)
+        XCTAssertTrue(LessonStep.notes(t.steps).contains("| Función | Derivada |\n| --- | --- |"))
+    }
+
+    /// Mientras la respuesta llega a pedazos, los pasos aparecen uno por uno y nunca cambian los que ya estaban.
+    func testLessonStreaming() {
+        let full = LessonTurn.parse(turn)
+        var last: [LessonStep] = [], growth: [Int] = []
+        for n in 0...turn.count {
+            let steps = LessonTurn.parse(String(turn.prefix(n))).steps
+            XCTAssertEqual(Array(steps.prefix(last.count)), last, "a los \(n) caracteres")
+            if steps.count != last.count { growth.append(steps.count) }
+            last = steps
+        }
+        XCTAssertEqual(growth, [1, 2, 3])
+        XCTAssertEqual(last, full.steps)
+        XCTAssertEqual(LessonTurn.parse(String(turn.prefix(120))).action, .otraForma)
+        XCTAssertEqual(LessonTurn.parse("no es json").steps, [])
+    }
+
+    func testLessonCommands() {
+        for (t, c) in [("Pausa", LessonCommand.pause), ("espérame tantito", .pause), ("Ya entendí, sigue", .resume), ("ok, continúa por favor", .resume), ("¿puedes repetir?", .again), ("Repítelo", .again),
+                       ("no te escuché", .again), ("un poco más despacio", .slower), ("vas muy rápido", .slower), ("más rápido profe", .faster), ("Termina la clase", .finish)] {
+            XCTAssertEqual(LessonCommand.parse(t), c, t)
+        }
+        // Esto lo tiene que interpretar el maestro, no una regla.
+        for t in ["Aún no he entendido", "no entendí, repite con otro ejemplo", "¿para qué sirve?", "dame otro ejemplo", "¿y si es negativo?", "ya entendí", "explícamelo otra vez pero más fácil"] {
+            XCTAssertNil(LessonCommand.parse(t), t)
+        }
+        // Si acaba de preguntar, estas palabras son una respuesta.
+        for t in ["más rápido", "alto", "sigue"] { XCTAssertNil(LessonCommand.parse(t, answering: true), t) }
+        XCTAssertEqual(LessonCommand.parse("habla más despacio", answering: true), .slower)
+        XCTAssertEqual(LessonCommand.parse("no te oí", answering: true), .again)
+    }
+
+    func testCaption() {
+        let t = "Hola, señor. Mide 3.5 metros. ¿Sí?"
+        XCTAssertEqual(Caption.sentence(in: t, at: 0), "Hola, señor.")
+        XCTAssertEqual(Caption.sentence(in: t, at: 15), "Mide 3.5 metros.")
+        XCTAssertEqual(Caption.sentence(in: t, at: 24), "Mide 3.5 metros.")
+        XCTAssertEqual(Caption.sentence(in: t, at: 31), "¿Sí?")
+        XCTAssertEqual(Caption.sentence(in: t, at: 999), "")
+        XCTAssertEqual(Caption.sentence(in: "sin punto", at: 4), "sin punto")
+    }
+
+    func testLessonInterruption() {
+        let s = [LessonStep(say: "Falta la regla de la cadena.", board: [])]
+        XCTAssertEqual(Prompts.lessonMessage("no entendí", unsaid: []), "no entendí")
+        XCTAssertTrue(Prompts.lessonMessage("no entendí", unsaid: s).contains("regla de la cadena"))
+    }
+
     /// Escribe peticiones de muestra para validarlas contra la API real (ver scripts en el README).
     func testDumpRequests() throws {
         guard let dir = ProcessInfo.processInfo.environment["DUMP_DIR"] else { return }
@@ -410,6 +483,7 @@ final class CoreTests: XCTestCase {
             ], tools: Actions.declarations, model: "gemini-3.1-flash-lite", quick: true),
             "quiz": Gemini.body(system: p.tutor(subject: data.subjects[0], topic: "Glucólisis"), contents: [Gemini.text("user", Prompts.quizRequest(count: 5), inline: [("image/png", "aGk=")])],
                                 schema: Prompts.quizSchema, model: "gemini-3.8-flash", quick: false),
+            "lesson": Gemini.body(system: p.lesson(subject: data.subjects[0], topic: "Glucólisis"), contents: [Gemini.text("user", "Hoy vi esto")], schema: Prompts.lessonSchema, model: "gemini-3.8-flash", quick: true),
             "import": Gemini.body(system: p.importer, contents: [Gemini.text("user", "x")], schema: Prompts.importSchema, model: "gemini-3.8-flash", quick: false),
             "cards": Gemini.body(system: "x", contents: [Gemini.text("user", "x")], schema: Prompts.cardsSchema, model: "gemini-3.8-flash", quick: false),
         ]

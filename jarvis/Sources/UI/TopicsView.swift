@@ -143,25 +143,13 @@ struct TopicEditor: View {
                 DatePicker("Día", selection: $t.date, in: ...Date(), displayedComponents: .date)
             }
             Section("¿Le entendiste?") {
-                HStack(spacing: 8) {
-                    ForEach(Understanding.allCases) { u in
-                        Button { t.understanding = u } label: {
-                            VStack(spacing: 6) {
-                                Image(systemName: u.icon).font(.title2)
-                                Text(u.title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                            }
-                            .foregroundStyle(t.understanding == u ? Theme.bg : u.color)
-                            .frame(maxWidth: .infinity, minHeight: 64)
-                            .background(t.understanding == u ? u.color : Theme.cardHi, in: RoundedRectangle(cornerRadius: 14))
-                        }.buttonStyle(.plain).accessibilityAddTraits(t.understanding == u ? .isSelected : [])
-                    }
-                }
+                UnderstandingPicker(level: $t.understanding)
             }
             Section("Lo que recuerdas o apuntaste") { TextField("Ideas, dudas, ejemplos del profe…", text: $t.notes, axis: .vertical).lineLimit(3...12) }
             Section {
                 Button(t.understanding == .bien ? "Guardar y reforzarlo con el maestro" : "Guardar y que me lo explique el maestro", systemImage: "brain.head.profile") {
                     save(); dismiss()
-                    router.tutorSession = Tutor.open(topic: t.title, subject: t.subjectID, notes: t.notes, level: t.understanding)
+                    router.lesson = Tutor.open(topic: t.title, subject: t.subjectID, notes: t.notes, level: t.understanding)
                     router.open("maestro")
                 }.disabled(t.title.trimmed.isEmpty)
             }

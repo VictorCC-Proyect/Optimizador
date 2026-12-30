@@ -62,9 +62,33 @@ enum Demo {
         QuizQuestion(question: "¿Qué mide una derivada?", options: ["Un área", "Un promedio", "Un cambio instantáneo", "Una suma"], correct: 2, explanation: "Dice qué tan rápido cambia la función en un punto."),
     ]
 
+    static let lesson = #"""
+    {"accion":"desde_cero","pasos":[
+     {"voz":"Muy bien, vamos desde cero. Una derivada nos dice qué tan rápido está cambiando algo, justo en este instante.","pizarron":[{"tipo":"titulo","texto":"¿Qué es una derivada?"},{"tipo":"texto","texto":"Qué tan rápido cambia algo en un instante"}]},
+     {"voz":"Piensa en un coche. El odómetro te dice cuánto llevas recorrido, y el velocímetro te dice qué tan rápido vas en este momento. El velocímetro es la derivada.","pizarron":[{"tipo":"mapa","texto":"Un coche","lineas":["Odómetro: cuánto llevas","Velocímetro: qué tan rápido"]}]},
+     {"borrar":true,"voz":"Ahora la regla. Tomas el exponente, lo bajas a multiplicar, y luego le restas uno.","pizarron":[{"tipo":"titulo","texto":"La regla"},{"tipo":"flujo","lineas":["x³","baja el 3","resta 1","3x²"]}]},
+     {"voz":"Vamos a hacer uno juntos. Un balón sube según equis al cuadrado. Su velocidad es dos equis, así que en el segundo tres va a seis metros por segundo.","pizarron":[{"tipo":"formula","texto":"x² → 2x"},{"tipo":"ejemplo","texto":"Un balón sube según x²","lineas":["velocidad = 2x","en x = 3:  2 · 3","= 6 m/s"]}]},
+     {"voz":"Te toca. ¿Cuál es la derivada de equis a la cuarta?","pizarron":[{"tipo":"pregunta","texto":"¿Derivada de x⁴?"}]}
+    ],"opciones":["4x³","x³","4x"],"fin":false}
+    """#
+    static let boards = #"""
+    {"accion":"ejemplo","pasos":[
+     {"voz":"Compara estas funciones con su derivada.","pizarron":[{"tipo":"titulo","texto":"Comparar"},{"tipo":"tabla","lineas":["Función | Derivada","5x | 5","x² | 2x","x³ | 3x²"]},{"tipo":"barras","lineas":["En x = 1: 3","En x = 2: 12","En x = 3: 27"]}]},
+     {"borrar":true,"voz":"Así se estudia un tema: es un ciclo.","pizarron":[{"tipo":"ciclo","lineas":["Practicar","Fallar","Corregir"]},{"tipo":"paso","texto":"Baja el exponente"},{"tipo":"paso","texto":"Réstale uno"},{"tipo":"punto","texto":"Una constante sola siempre da cero"}]}
+    ],"opciones":[],"fin":false}
+    """#
+
     private static var args: [String] { ProcessInfo.processInfo.arguments }
     /// Con -abajo la app se dibuja más alta que la pantalla y se fotografía la parte de abajo.
     static var bottom: Bool { args.contains("-abajo") }
+
+    /// Pizarrón fijo, sin voz ni avance.
+    static var still: Bool { args.contains { $0.hasPrefix("clase-") && $0 != "clase-real" } }
+    @MainActor private static func board(_ d: AppData, _ text: String, _ steps: Int, _ phase: LiveLesson.Phase) -> LiveLesson {
+        let l = LiveLesson(id: d.tutorSessions[0].id)
+        l.preview(text, steps, phase)
+        return l
+    }
 
     /// Hojas y pantallas internas que no están en una pestaña.
     @MainActor static var screen: AnyView? {
@@ -72,6 +96,12 @@ enum Demo {
         let d = Store.shared.data
         switch args[i + 1] {
         case "clase": return AnyView(NavigationStack { TutorChat(id: d.tutorSessions[0].id) })
+        case "clase-real": return AnyView(LessonView(id: d.tutorSessions[0].id) { _ in })
+        case "clase-viva": return AnyView(LessonView(preview: board(d, lesson, 2, .explaining)))
+        case "clase-ejemplo": return AnyView(LessonView(preview: board(d, lesson, 4, .paused)))
+        case "clase-pregunta": return AnyView(LessonView(preview: board(d, lesson, 5, .waiting)))
+        case "clase-tabla": return AnyView(LessonView(preview: board(d, boards, 1, .explaining)))
+        case "clase-ciclo": return AnyView(LessonView(preview: board(d, boards, 2, .explaining)))
         case "quiz": return AnyView(QuizView(request: QuizRequest(topic: d.topics[0])))
         case "tarjetas": return AnyView(FlashcardsView())
         case "enfoque": return AnyView(FocusView())

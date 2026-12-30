@@ -27,6 +27,8 @@ final class Router: ObservableObject {
     @Published var wantsToListen = false
     /// Sesión del maestro que hay que abrir.
     @Published var tutorSession: UUID?
+    /// Clase en vivo que hay que empezar.
+    @Published var lesson: UUID?
 
     func open(_ section: String) {
         showSettings = false

@@ -118,6 +118,8 @@ struct TutorHome: View {
     @State private var topic = ""
     @State private var subjectID: UUID?
     @State private var open: SessionLink?
+    @State private var level = Understanding.nada
+    @State private var lesson: SessionLink?
 
     struct SessionLink: Hashable, Identifiable { let id: UUID }
 
@@ -142,8 +144,14 @@ struct TutorHome: View {
                     }
                     TextField("¿Qué tema vemos?", text: $topic, axis: .vertical)
                         .padding(14).background(Theme.cardHi, in: RoundedRectangle(cornerRadius: 14))
+                    Text("¿Qué tanto le entendiste?").font(.subheadline.weight(.semibold))
+                    UnderstandingPicker(level: $level)
+                    Button { startClass() } label: {
+                        Label(level == .bien ? "Dame un repaso en el pizarrón" : "Empezar la clase en el pizarrón", systemImage: "person.wave.2.fill").font(.headline).frame(maxWidth: .infinity, minHeight: 38)
+                    }.buttonStyle(.borderedProminent).foregroundStyle(Theme.bg).disabled(topic.trimmed.isEmpty)
+                    Text("O por escrito").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     Flow {
-                        Chip(title: "Explícame desde cero", icon: "lightbulb", on: true) { start("Explícame «%@» desde cero, con ejemplos.") }
+                        Chip(title: "Explícame desde cero", icon: "lightbulb") { start("Explícame «%@» desde cero, con ejemplos.") }
                         Chip(title: "Resumen para examen", icon: "doc.plaintext") { start("Hazme un resumen de «%@» para examen: conceptos clave, lo que suelen preguntar y errores comunes.") }
                         Chip(title: "Yo te lo explico", icon: "person.wave.2") { start("Te voy a explicar «%@» con mis palabras para que me corrijas. Primero dime en una frase qué debería cubrir mi explicación.") }
                         Chip(title: "Chat libre", icon: "text.bubble") { open = SessionLink(id: Tutor.open(topic: topic.trimmed, subject: subjectID)); topic = "" }
@@ -174,18 +182,32 @@ struct TutorHome: View {
         .jarvisList()
         .scrollDismissesKeyboard(.interactively)
         .navigationDestination(item: $open) { TutorChat(id: $0.id) }
+        .fullScreenCover(item: $lesson) { l in LessonView(id: l.id) { id in Task { try? await Task.sleep(for: .milliseconds(500)); open = SessionLink(id: id) } } }
         .onAppear { follow() }
         .onChange(of: router.tutorSession) { follow() }
+        .onChange(of: router.lesson) { follow() }
     }
 
     private func follow() {
         // Limpia las clases que se abrieron y nunca se usaron.
         let empty = store.data.tutorSessions.filter { $0.messages.isEmpty && $0.id != router.tutorSession && Tutor.pending[$0.id] == nil && $0.id != open?.id }
         for s in empty { store.remove(s.id, from: \.tutorSessions) }
+        if let id = router.lesson {
+            router.lesson = nil
+            // Espera a que se cierre la hoja desde la que se pidió: iOS no deja abrir dos a la vez.
+            Task { try? await Task.sleep(for: .milliseconds(600)); lesson = SessionLink(id: id) }
+        }
         guard let id = router.tutorSession else { return }
         router.tutorSession = nil
         // La navegación se ignora si la vista apenas está entrando.
         Task { try? await Task.sleep(for: .milliseconds(150)); open = SessionLink(id: id) }
+    }
+
+    private func startClass() {
+        let t = topic.trimmed
+        guard !t.isEmpty else { return }
+        lesson = SessionLink(id: Tutor.open(topic: t, subject: subjectID, level: level))
+        topic = ""
     }
 
     private func start(_ template: String) {
@@ -220,6 +242,7 @@ struct TutorChat: View {
     @State private var camera = false
     @State private var pickFile = false
     @State private var quiz: QuizRequest?
+    @State private var lesson = false
     @State private var note: String?
     @FocusState private var typing: Bool
 
@@ -271,6 +294,7 @@ struct TutorChat: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    Button("Explícamelo en el pizarrón", systemImage: "person.wave.2") { voice.stop(); lesson = true }
                     Button("Hazme un quiz", systemImage: "questionmark.bubble") { if let s = session { quiz = QuizRequest(session: s) } }
                     Button("Crear tarjetas de estudio", systemImage: "rectangle.on.rectangle.angled") { cards() }
                     Button("Guardar como tema visto", systemImage: "bookmark") { log() }
@@ -286,6 +310,7 @@ struct TutorChat: View {
         .fullScreenCover(isPresented: $camera) { CameraPicker { if let i = $0 { attach(i) } }.ignoresSafeArea() }
         .fileImporter(isPresented: $pickFile, allowedContentTypes: [.pdf]) { attachPDF($0) }
         .fullScreenCover(item: $quiz) { QuizView(request: $0) }
+        .fullScreenCover(isPresented: $lesson) { LessonView(id: id) { _ in } }
         .onAppear { if let first = Tutor.pending.removeValue(forKey: id) { tutor.send(first, to: id) } }
         .onDisappear { if voice.phase == .speaking { voice.stop() } }
     }
