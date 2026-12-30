@@ -17,7 +17,7 @@ float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=p*2.
 
 const PATTERN_GLSL = /* glsl */`
 uniform vec4 uZa[NZ]; uniform vec3 uZb[NZ]; uniform vec3 uZc[NZ]; uniform vec3 uZd[NZ]; uniform vec3 uZe[NZ]; uniform vec4 uZf[NZ]; uniform vec4 uZg[NZ];
-uniform vec3 uEdge; uniform float uGlow; uniform vec3 uRim; uniform float uRimP; uniform float uFlash; uniform vec3 uFlashC; uniform float uTime; uniform float uGray; uniform float uEw;
+uniform vec3 uEdge; uniform float uGlow; uniform vec3 uRim; uniform float uRimP; uniform float uFlash; uniform vec3 uFlashC; uniform float uTime; uniform float uGray; uniform float uAsh; uniform float uEw;
 varying vec3 vLoc; varying vec3 vZea; varying vec3 vRest;
 const uint GRECA[8] = uint[8](255u,129u,189u,165u,181u,133u,253u,1u);
 float ln(float d, float w, float aa){ return 1.-smoothstep(w-aa, w+aa, d); }
@@ -60,7 +60,7 @@ vec3 woodCol(vec3 p){ float n=vnoise3(p*vec3(7.,2.2,7.)); float g=fract(n*5.+p.y
 let _shared = null;
 export function paintShared() { return (_shared ||= { uTime: { value: 0 }, uRim: { value: new THREE.Color(0.5, 0.6, 1) }, uGlowAll: { value: 1 } }); }
 
-const col = (c) => { const k = new THREE.Color(c); return new THREE.Vector3(k.r, k.g, k.b); };
+const col = (c) => new THREE.Color(c);
 
 // zones: lista de zonas del modelo con su pintura {pat,u,v,glow,base,base2,c1,c2,polar,rough}
 export function paintMaterial(zones, o = {}) {
@@ -68,7 +68,7 @@ export function paintMaterial(zones, o = {}) {
   const u = {
     uZa: { value: [] }, uZb: { value: [] }, uZc: { value: [] }, uZd: { value: [] }, uZe: { value: [] }, uZf: { value: [] }, uZg: { value: [] },
     uEdge: { value: col(o.edge ?? '#1a0f2e') }, uGlow: { value: o.glow ?? 0.35 }, uRim: { value: col(o.rim ?? '#7aa2ff') }, uRimP: { value: o.rimPower ?? 2.6 },
-    uFlash: { value: 0 }, uFlashC: { value: new THREE.Vector3(1, 1, 1) }, uTime: { value: 0 }, uGray: { value: 0 }, uEw: { value: o.edgeW ?? 0.0075 },
+    uFlash: { value: 0 }, uFlashC: { value: new THREE.Vector3(1, 1, 1) }, uTime: { value: 0 }, uGray: { value: 0 }, uAsh: { value: o.ash ?? 0 }, uEw: { value: o.edgeW ?? 0.0075 },
   };
   for (const z of zones) {
     const p = z.paint || {};
@@ -94,14 +94,14 @@ export function paintMaterial(zones, o = {}) {
         pc = mix(pc, uZe[zi], el2*.85); pc = mix(pc, uEdge, el);
         float glowM = max(pt.z, el2*.8)*(1.-el);
         float wp = zf.y; float wn = vnoise3(vRest*9.)*.7+vnoise3(vRest*27.)*.3; float pm = smoothstep(wn-.04, wn+.04, wp*1.2-.1);
-        vec3 wd = woodCol(vRest); float wipe = (1.-smoothstep(.0,.09,abs(wn-(wp*1.2-.1))))*step(.001,wp)*step(wp,.999);
+        vec3 wd = woodCol(vRest); if(uAsh>.001){ vec3 as=mix(vec3(.040,.034,.060),vec3(.135,.12,.175),S)*(.8+.4*br); as=mix(as,vec3(.42,.39,.50),pt.x*.75); as=mix(as,vec3(.74,.71,.80),pt.y*.8); as=mix(as,vec3(.80,.78,.86),el2*.6); as=mix(as,vec3(.008,.006,.014),el); wd=mix(wd,as,uAsh); } float wipe = (1.-smoothstep(.0,.09,abs(wn-(wp*1.2-.1))))*step(.001,wp)*step(wp,.999);
         diffuseColor.rgb = mix(wd, pc, pm); glowM *= pm;
         { float gg = dot(diffuseColor.rgb, vec3(.3,.55,.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gg*.8+.12)*vec3(.96,.97,1.05), uGray); glowM *= 1.-uGray; }`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(.78, zf.z + br*.12, pm);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += uZe[zi]*glowM*(uGlow+za.w) + pc*za.w*.25*pm + wipe*uZe[zi]*3.;`)
+        totalEmissiveRadiance += uZe[zi]*glowM*(uGlow+za.w) + pc*za.w*.25*pm + wipe*uZe[zi]*mix(3.,1.1,uAsh);`)
       .replace('#include <aomap_fragment>', `float vao = vZea.z; reflectedLight.indirectDiffuse *= vao; reflectedLight.indirectSpecular *= vao*vao; reflectedLight.directDiffuse *= .45+.55*vao;`)
-      .replace('#include <opaque_fragment>', `float fr = pow(1.-saturate(dot(normal, normalize(vViewPosition))), uRimP); outgoingLight += uRim*fr*(.55+.45*normal.y)*(.35+.65*vao); outgoingLight = mix(outgoingLight, uFlashC*(1.+fr), uFlash);\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', `float fr = pow(1.-saturate(dot(normal, normalize(vViewPosition))), uRimP); outgoingLight += uRim*fr*(.55+.45*normal.y)*(.35+.65*vao); outgoingLight = mix(outgoingLight, uFlashC*(.8+.5*fr), uFlash*.8);\n#include <opaque_fragment>`);
     m.userData.shader = s;
   };
   m.customProgramCacheKey = () => `paint${NZ}${o.lacquer ? 'L' : ''}`;

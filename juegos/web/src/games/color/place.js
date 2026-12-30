@@ -1,19 +1,23 @@
 // Acomoda árboles, casas, piedras y ruinas por la isla (siempre igual, con semilla).
 import { RNG, hyp, TAU, clamp } from '../../core/math.js';
-import { HALF, MESAS, CENOTES, REG, pathD, weights } from './world.js';
+import { HALF, MESAS, CENOTES, REG, ARENAS, pathD, weights } from './world.js';
 
+// Altares: descanso, guardado y viaje rápido
+export const ALTARES = [[11, 22, 'San Copal'], [-88, 50, 'Camino de la Barranca'], [-150, 96, 'Boca de la Barranca'], [-206, 118, 'Paso del Armadillo'], [84, 104, 'Campo de Cempasúchil'], [146, 124, 'Mesa del Canto'], [184, 190, 'Mirador del Viento'], [104, -84, 'Orilla de la Laguna'], [206, -146, 'Muelle de las Trajineras'], [-90, -96, 'Entrada de la Selva'], [-124, -168, 'Claro de las Estelas'], [-150, -262, 'Cubil de Balam']];
 export const HOUSES = [[-24, 14, 1.9], [-31, -6, 1.25], [-25, -25, 0.75], [25, 14, -1.9], [31, -8, -1.4], [21, -29, -0.55]];
 const W = [['#ff4f7d', '#c4246e', '#ffe14d', '#fff3c4'], ['#14b8c4', '#0b62c4', '#fff3c4', '#ffe14d'], ['#ffb01f', '#e8702a', '#c4246e', '#fff3c4'], ['#8d5cf0', '#5b1fb0', '#ffe14d', '#fff'], ['#5fbf2a', '#1f8f4a', '#fff3c4', '#ffe14d'], ['#ff7a4d', '#d6401f', '#fff3c4', '#ffe14d']];
 export async function place(world, prog) {
   const r = new RNG(2024), occ = [], h = (x, z) => world.h(x, z), free = (x, z, q) => occ.every((o) => (x - o[0]) ** 2 + (z - o[1]) ** 2 > (q + o[2]) ** 2), n = { set(x, y, z) { this.y = y; return { normalize: () => this }; } }; void n;
   const slope = (x, z) => { const e = 1.5; return hyp(h(x + e, z) - h(x - e, z), h(x, z + e) - h(x, z - e)) / (2 * e); };
   const put = (count, area, o = {}) => { const L = []; for (let i = 0, t = 0; i < count && t < count * 26; t++) { let x, z; if (area.r !== undefined) { const a = r.range(0, TAU), d = Math.sqrt(r.next()) * area.r; x = area.x + Math.cos(a) * d; z = area.z + Math.sin(a) * d; } else { x = r.range(-HALF, HALF) * 0.95; z = r.range(-HALF, HALF) * 0.95; } const y = h(x, z), q = o.gap ?? 3; if (y < (o.min ?? 1.6) || y > (o.max ?? 99) || slope(x, z) > (o.slope ?? 0.5) || pathD(x, z) < (o.path ?? 6) || hyp(x, z) < (o.center ?? 42) || !free(x, z, q)) continue; if (o.reg !== undefined && weights(x, z)[o.reg] < (o.w ?? 0.45)) continue; if (o.noreg && Math.max(...weights(x, z)) > 0.5) continue; occ.push([x, z, q]); const s = (o.s ?? 1) * r.range(0.78, 1.25); L.push({ x, y: y - (o.sink ?? 0.05) * s, z, s, ry: r.range(0, TAU), rx: (o.tilt ?? 0.05) * r.range(-1, 1), rz: (o.tilt ?? 0.05) * r.range(-1, 1) }); i++; } return L; };
+  for (const [x, z, q] of ARENAS) occ.push([x, z, q]); occ.push([252, 200, 27]); for (const [x, z] of ALTARES) occ.push([x, z, 4]);
   // Pueblo de San Copal
   world.field('vida', [{ x: 0, y: h(0, -6) - 0.5, z: -6, s: 25, ry: 0 }], { near: 90, far: 900, lod: 2, wind: 0.6 }); for (let i = 0; i < 1; i++) world.collide(0, -6, 5.6, 0, 60); occ.push([0, -6, 16]);
   HOUSES.forEach(([x, z, ry], i) => { world.field('casa', [{ x, y: h(x, z) - 0.25, z, s: 6.4, ry }], { p: { w: W[i], t: i % 2 ? ['#e8314f', '#8a1f4a', '#ffb35c', '#ffe3c0'] : undefined }, near: 30, far: 420 }); world.collide(x, z, 3.7, 0, 17.6); occ.push([x, z, 7]); });
   world.field('capilla', [{ x: 0, y: h(0, -38) - 0.3, z: -38, s: 9.5, ry: 0 }], { near: 40, far: 600 }); world.collide(0, -39, 5.6, 0, 40); world.collide(4.4, -33.5, 1.9, 0, 40); world.collide(-4.4, -33.5, 1.9, 0, 40); occ.push([0, -38, 12]);
   const fa = []; for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU + 0.3, x = Math.cos(a) * 17, z = Math.sin(a) * 17 - 2; fa.push({ x, y: h(x, z), z, s: 3, ry: r.range(0, TAU) }); occ.push([x, z, 2]); } for (const [x, z, a] of [[-60, 60, 1], [66, 80, 2], [80, -60, 3], [-58, -82, 4], [-140, 92, 1], [128, 136, 2], [150, -106, 3], [-106, -160, 4]]) fa.push({ x, y: h(x, z), z, s: 3, ry: a }); world.field('farol', fa, { col: 0.12, top: 1.3, near: 40 });
-  const ol = []; for (let i = 0; i < 16; i++) { const a = r.range(0, TAU), d = r.range(13, 36), x = Math.cos(a) * d, z = Math.sin(a) * d - 3; if (h(x, z) > 2 && free(x, z, 1.4)) { occ.push([x, z, 1.4]); ol.push({ x, y: h(x, z), z, s: r.range(1.1, 1.7), ry: r.range(0, 6) }); } } world.field('olla', ol, { col: 0.34, top: 0.74, near: 24, far: 90 }); await prog(0.34);
+  const ol = []; for (let i = 0; i < 16; i++) { const a = r.range(0, TAU), d = r.range(13, 36), x = Math.cos(a) * d, z = Math.sin(a) * d - 3; if (h(x, z) > 2 && free(x, z, 1.4)) { occ.push([x, z, 1.4]); ol.push({ x, y: h(x, z), z, s: r.range(1.1, 1.7), ry: r.range(0, 6) }); } } world.ollas = world.field('olla', ol, { col: 0.34, top: 0.74, near: 24, far: 90 }); await prog(0.34);
+  world.field('altar', ALTARES.map(([x, z], i) => ({ x, y: h(x, z) - 0.1, z, s: 2, ry: i })), { near: 26, far: 260 }); for (const [x, z] of ALTARES) world.collide(x, z, 1.35, h(x, z) - 2, h(x, z) + 1.3);
   // Barranca Roja
   const B = REG[0], C = REG[1], L = REG[2], J = REG[3], a0 = (o, k = 1) => ({ x: o.x, z: o.z, r: o.r * k });
   world.field('aguja', put(26, a0(B, 1.05), { reg: 0, s: 12, gap: 8, slope: 0.7, sink: 0.12, path: 9, tilt: 0.02 }), { col: 0.27, top: 1.6, near: 36, far: 420, p: { seed: 2 } });

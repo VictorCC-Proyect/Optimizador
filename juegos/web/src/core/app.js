@@ -8,6 +8,7 @@ import { Post } from '../gfx/post.js';
 import { paintShared } from '../gfx/paint.js';
 import { clearBipedCache } from '../gfx/biped.js';
 import { clearQuadCache } from '../gfx/quad.js';
+import { clearBugCache } from '../gfx/bugs.js';
 import { setHaptics, orientation, keepAwake, nativeReady, haptic } from './native.js';
 import { clamp } from './math.js';
 
@@ -54,7 +55,7 @@ export class App {
     try { s._setup(); await s.load(async (f) => { this.ui.progress(f); await this.yield(); }); s.cam.aspect = this.w / this.h; s.resize?.(this.w, this.h); s.cam.updateProjectionMatrix(); s.scene.updateMatrixWorld(true); this.ui.progress(0.97); await this.yield(); if (!this.testing) { this.post.mFinal.uniforms.tScene.value = null; this.r.compile(s.scene, s.cam); } } catch (e) { console.error(e); this.error = e; if (this.testing) throw e; }
     s.ready = true; this.ui.progress(1); this.hs = this.slowT = 0; this.paused = false; this.audio.muffle(false); s.update(1 / 60, 1 / 60); s.after(1 / 60, 1 / 60); this.draw(); if (!this.testing) { await this.yield(); this.draw(); } const min = o.title && !this.testing ? 900 - (performance.now() - T) : 0; if (min > 0) await new Promise((r) => setTimeout(r, min)); this.ui.loading(null); this.last = performance.now(); this.ema = 16.7; this.adT = 0; this.busy = false; s.start?.(); keepAwake(true); await this.ui.irisTo(1, 520); return s;
   }
-  kill() { const s = this.scene; if (!s) return; s.ready = false; s.playing = false; this.scene = null; this.ui.clear(); this.ui.hintEl = null; try { s.dispose(); } catch (e) { console.error(e); } s._free(); clearBipedCache(); clearQuadCache(); this.r.renderLists.dispose(); this.post.reset(); this.post.over = null; }
+  kill() { const s = this.scene; if (!s) return; s.ready = false; s.playing = false; this.scene = null; this.ui.clear(); this.ui.hintEl = null; try { s.dispose(); } catch (e) { console.error(e); } s._free(); clearBipedCache(); clearQuadCache(); clearBugCache(); this.r.renderLists.dispose(); this.post.reset(); this.post.over = null; }
   // ——— Pausa ———
   async pauseMenu(o = {}) {
     const s = this.scene; if (!s || this.paused || this.busy) return; this.paused = true; this.input.clear(); this.audio.muffle(true); this.audio.stopLoops(); const v = await this.ui.pause({ ...(s.pauseOpts?.() || {}), ...o }); this.audio.muffle(false); save.flush();

@@ -17,7 +17,7 @@ const fontCss = FONTS.map(([fam, pkg, w]) => { const b = readFileSync(join(root,
 
 // El código que calcula sonidos corre aparte: se incluye como texto.
 const worker = { name: 'worker', setup(b) { b.onResolve({ filter: /^worker:/ }, (a) => ({ path: join(a.resolveDir, a.path.slice(7)), namespace: 'worker' })); b.onLoad({ filter: /.*/, namespace: 'worker' }, async (a) => { const r = await build({ entryPoints: [a.path], bundle: true, write: false, minify: true, format: 'iife', target: 'safari16' }); return { contents: r.outputFiles[0].text, loader: 'text' }; }); } };
-const opts = { entryPoints: [join(web, 'src/main.js')], bundle: true, outfile: join(out, 'app.js'), format: 'iife', target: ['safari16', 'chrome110'], minify: !dev, sourcemap: dev ? 'inline' : false, legalComments: 'none', plugins: [worker], logLevel: 'info', define: { 'process.env.NODE_ENV': '"production"' } };
+const opts = { entryPoints: [join(web, 'src/main.js')], bundle: true, outfile: join(out, 'app.js'), format: 'iife', target: ['safari16', 'chrome110'], minify: !dev, sourcemap: dev ? 'inline' : false, legalComments: 'none', plugins: [worker], logLevel: 'info', define: { 'process.env.NODE_ENV': '"production"', __DEV__: String(dev) } };
 writeFileSync(join(out, 'style.css'), fontCss + '\n' + readFileSync(join(web, 'style.css'), 'utf8'));
 writeFileSync(join(out, 'index.html'), readFileSync(join(web, 'index.html'), 'utf8'));
 if (process.argv.includes('--serve')) { const c = await context(opts); await c.watch(); const s = await c.serve({ servedir: out, port: 8080 }); console.log('http://localhost:' + s.port); } else {

@@ -12,7 +12,9 @@ export const REG = [
 ];
 export const MESAS = [[150, 130, 34, 30], [222, 128, 30, 44], [252, 200, 36, 58], [178, 222, 32, 40], [205, 172, 20, 74]]; // x, z, radio, alto
 export const CENOTES = [[190, -118, 24], [252, -112, 20], [228, -182, 27], [170, -180, 17], [282, -160, 16]];
-const PATHS = [[[0, 24], [-40, 52], [-92, 58], [-140, 84], [-186, 96], [-232, 84]], [[14, 22], [52, 62], [92, 98], [128, 128], [172, 168], [206, 196]], [[22, -8], [66, -44], [112, -76], [152, -100], [178, -138], [206, -152]], [[-16, -18], [-44, -62], [-84, -104], [-112, -158], [-142, -200], [-168, -232]]];
+// Claros planos para las peleas grandes: x, z, radio, altura
+export const ARENAS = [[-236, 86, 27, 5], [-168, -234, 28, 13], [-142, 84, 12, 6], [96, 100, 12, 12], [112, -76, 11, 8], [-112, -158, 12, 12]];
+export const PATHS = [[[0, 24], [-40, 52], [-92, 58], [-140, 84], [-186, 96], [-232, 84]], [[14, 22], [52, 62], [92, 98], [128, 128], [172, 168], [206, 196]], [[22, -8], [66, -44], [112, -76], [152, -100], [178, -138], [206, -152]], [[-16, -18], [-44, -62], [-84, -104], [-112, -158], [-142, -200], [-168, -232]]];
 const segD = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); return hyp(x - a[0] - dx * t, z - a[1] - dz * t); };
 export const pathD = (x, z) => { let d = 1e9; for (const p of PATHS) for (let i = 0; i < p.length - 1; i++) d = Math.min(d, segD(x, z, p[i], p[i + 1])); return d + noise2(x * 0.06, z * 0.06) * 3; };
 export function weights(x, z, out = [0, 0, 0, 0]) { let c = Math.exp(-((x * x + z * z) / (95 * 95)) * 1.3) * 1.1 + 0.02, t = c; for (let i = 0; i < 4; i++) { const R = REG[i], d = hyp(x - R.x, z - R.z) + noise2(x * 0.018 + i * 9, z * 0.018) * 26; out[i] = Math.exp(-((d / R.r) ** 2) * 1.6); t += out[i]; } for (let i = 0; i < 4; i++) out[i] /= t; return out; }
@@ -27,6 +29,7 @@ function rawH(x, z) {
   if (w[3] > 0.02) { const b = 12 + ridge2(x * 0.012, z * 0.012 + 7, 3) * 22 - 8 + noise2(x * 0.05, z * 0.05) * 1.8; h = lerp(h, b, smooth(0.1, 0.5, w[3])); }
   for (const [mx, mz, mr, mh] of MESAS) { const d = hyp(x - mx, z - mz) + noise2(x * 0.09, z * 0.09) * 2.6; if (d < mr + 9) h = lerp(h, 12 + mh + noise2(x * 0.08, z * 0.08) * 0.7, 1 - smooth(mr - 3.5, mr + 2.5, d)); }
   for (const [cx, cz, cr] of CENOTES) { const d = hyp(x - cx, z - cz) + noise2(x * 0.12, z * 0.12) * 1.2; if (d < cr + 12) { h = lerp(h, 3.4, 1 - smooth(cr + 3, cr + 12, d)); h = lerp(h, -13, 1 - smooth(cr - 4, cr - 0.5, d)); } }
+  for (const [ax, az, ar, ah] of ARENAS) { const d = hyp(x - ax, z - az) + noise2(x * 0.08, z * 0.08) * 1.5; if (d < ar + 15) h = lerp(h, ah, 1 - smooth(ar, ar + 15, d)); }
   // Pueblo plano con la loma del árbol
   const rc = hyp(x, z); h = lerp(11 + smooth(17, 4, hyp(x, z + 6)) * 2.2, h, smooth(38, 78, rc + noise2(x * 0.03, z * 0.03) * 10));
   return lerp(-7, h, smooth(0, 0.42, e)) ;
@@ -58,6 +61,8 @@ export class World {
   pct(g) { return this.done[g] / Math.max(1, this.total[g]); }
   // Pinta una región entera en forma de ola que crece
   flood(g, x, z, r) { const Q = this.Q, P = this.P, k = 800 / Q, r2 = r * r; for (let j = 0; j < Q; j++) { const Z = -HALF + (j + 0.5) * k - z; for (let i = 0; i < Q; i++) { const q = j * Q + i; if (P[q] === 255 || (g >= 0 && this.regOf[q] !== g)) continue; const X = -HALF + (i + 0.5) * k - x, d = X * X + Z * Z; if (d < r2) { const v = Math.min(255, Math.round((r - Math.sqrt(d)) * 26)); if (v > P[q]) { if (P[q] < 128 && v >= 128 && this.regOf[q] < 5) this.done[this.regOf[q]]++; P[q] = v; this.dirty = true; } } } } }
+  // Las polillas se comen el color desde un punto hacia afuera
+  drain(x, z, r) { const Q = this.Q, P = this.P, k = 800 / Q, r2 = r * r; for (let j = 0; j < Q; j++) { const Z = -HALF + (j + 0.5) * k - z; for (let i = 0; i < Q; i++) { const q = j * Q + i; if (!P[q]) continue; const X = -HALF + (i + 0.5) * k - x, d = X * X + Z * Z; if (d < r2) P[q] = Math.max(0, Math.min(P[q], Math.round(255 - (r - Math.sqrt(d)) * 26))); } } this.dirty = true; }
   packPaint() { const Q = this.Q, o = new Uint8Array((128 * 128) / 8); for (let j = 0; j < 128; j++) for (let i = 0; i < 128; i++) { const s = (this.P[(j * 4 + 1) * Q + i * 4 + 1] + this.P[(j * 4 + 2) * Q + i * 4 + 2]) / 2; if (s > 120) o[(j * 128 + i) >> 3] |= 1 << ((j * 128 + i) & 7); } let s = ''; for (const b of o) s += String.fromCharCode(b); return btoa(s); }
   unpackPaint(str) { try { const s = atob(str); for (let j = 0; j < 128; j++) for (let i = 0; i < 128; i++) if (s.charCodeAt((j * 128 + i) >> 3) & (1 << ((j * 128 + i) & 7))) this.brush(-HALF + ((i + 0.5) / 128) * 800, -HALF + ((j + 0.5) / 128) * 800, 7.2); } catch { /* dañado */ } }
   // ——— Terreno ———

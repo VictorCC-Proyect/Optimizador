@@ -110,11 +110,11 @@ export class Character {
     this.flash = Math.max(0, this.flash - dt * 5); this.mat.userData.u.uFlash.value = this.flash; if (this.eyeMat) this.eyeMat.userData.u.uFlash.value = this.flash * 0.7;
   }
   _wings(dt, t) {
-    const b = this.by; if (!b.wingL) return; const o = this.wing, f = this.wingFlap, fl = S(t * 17) * f, br = S(t * 2.2) * 0.04;
+    const b = this.by; if (!b.wingL) return; const o = this.wing, f = this.wingFlap, fr = this.flapRate ?? 17, fl = S(t * fr) * f, br = S(t * 2.2) * 0.04;
     for (const [s, d] of sides) {
       _eu.set(0.05, 0, s * (0.12 + br + fl * 0.85), 'XYZ'); _q.setFromEuler(_eu); _eu.set(-1.32, s * 0.95, s * 0.1 + s * br, 'YXZ'); _q2.setFromEuler(_eu); b['wing' + d].quaternion.copy(_q2).slerp(_q, o); b['wing' + d].scale.setScalar(lerp(0.66, 1, o));
-      _eu.set(0, 0, s * (0.05 + S(t * 17 - 0.7) * f * 0.5)); _q.setFromEuler(_eu); _eu.set(0, s * 1.5, 0); _q2.setFromEuler(_eu); b['wing2' + d].quaternion.copy(_q2).slerp(_q, o);
-      _eu.set(0, 0, s * (S(t * 17 - 1.4) * f * 0.45)); _q.setFromEuler(_eu); _eu.set(0, s * 0.35, 0); _q2.setFromEuler(_eu); b['wing3' + d].quaternion.copy(_q2).slerp(_q, o);
+      _eu.set(0, 0, s * (0.05 + S(t * fr - 0.7) * f * 0.5)); _q.setFromEuler(_eu); _eu.set(0, s * 1.5, 0); _q2.setFromEuler(_eu); b['wing2' + d].quaternion.copy(_q2).slerp(_q, o);
+      _eu.set(0, 0, s * (S(t * fr - 1.4) * f * 0.45)); _q.setFromEuler(_eu); _eu.set(0, s * 0.35, 0); _q2.setFromEuler(_eu); b['wing3' + d].quaternion.copy(_q2).slerp(_q, o);
     }
   }
   _secondary(dt, t) {
