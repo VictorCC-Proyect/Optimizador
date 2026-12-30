@@ -1,0 +1,85 @@
+name: Compilar Jarvis (iPhone)
+
+on:
+  push:
+    paths:
+      - "jarvis/**"
+      - ".github/workflows/jarvis.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probar la lógica
+        working-directory: jarvis
+        run: swift test
+
+  ipa:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Generar proyecto de Xcode
+        working-directory: jarvis
+        run: xcodegen generate
+      - name: Compilar
+        working-directory: jarvis
+        run: |
+          set +e
+          xcodebuild -project Jarvis.xcodeproj -scheme Jarvis -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > build.log 2>&1
+          code=$?
+          grep -E "error:|warning: .*|BUILD" build.log | sort -u | head -80
+          exit $code
+      - name: Crear Jarvis.ipa (sin firmar)
+        working-directory: jarvis
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Jarvis.app Payload/
+          zip -qry Jarvis.ipa Payload
+          ls -lh Jarvis.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis-iPhone
+          path: jarvis/Jarvis.ipa
+
+  capturas:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Compilar para el simulador
+        working-directory: jarvis
+        run: |
+          xcodegen generate
+          set +e
+          xcodebuild -project Jarvis.xcodeproj -scheme Jarvis -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1
+          code=$?
+          grep -E "error:|BUILD" build.log | sort -u | head -80
+          exit $code
+      - name: Tomar capturas
+        working-directory: jarvis
+        run: ./capturas.sh build/Build/Products/Debug-iphonesimulator/Jarvis.app capturas
+      - name: Copia chica de las capturas en el registro
+        if: always() && contains(github.event.head_commit.message, '[capturas]')
+        working-directory: jarvis/capturas
+        run: |
+          for f in *.png; do
+            sips -s format jpeg -s formatOptions 55 --resampleWidth 520 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "IMG ${f%.png}"; base64 -b 2000 -i "${f%.png}.jpg" | sed 's/^/B64 /'
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Jarvis-capturas
+          path: jarvis/capturas/*.png

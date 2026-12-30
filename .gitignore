@@ -4,3 +4,9 @@ build/
 dist/
 *.spec
 .venv/
+
+# App Jarvis (se generan al compilar)
+jarvis/Generated/
+jarvis/Jarvis.xcodeproj/
+jarvis/.build/
+.DS_Store
