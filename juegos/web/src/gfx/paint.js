@@ -1,7 +1,7 @@
 // Pintura de alebrije: patrones hechos a mano (puntos, grecas, escamas, rosetas…) calculados en la GPU.
 import * as THREE from 'three';
 
-export const PAT = { liso: 0, puntos: 1, zigzag: 2, escamas: 3, rayas: 4, rosetas: 5, greca: 6, petalos: 7, espiral: 8, mezcla: 9, plumas: 10, ondas: 11 };
+export const PAT = { liso: 0, puntos: 1, zigzag: 2, escamas: 3, rayas: 4, rosetas: 5, greca: 6, petalos: 7, espiral: 8, mezcla: 9, plumas: 10, ondas: 11, ventanas: 12, ojo: 13, adoquin: 14 };
 
 export const NOISE_GLSL = /* glsl */`
 float hash13(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx+31.32); return fract((p.x+p.y)*p.z); }
@@ -51,6 +51,9 @@ vec4 pattern(int pat, vec3 L, float repU, float repV, float mode, float len, out
     float eg=min(v,1.-v); o.y=max(o.y,ln(eg,.035,fv)); o.z=o.y; }
   else if(pat==10){ float row=floor(V), v=fract(V); float uu=fract(U+.5*mod(row,2.))-.5; float e=aa*1.2; float cap=.95-3.2*uu*uu; o.x=smoothstep(.2,.95,v)*smoothstep(cap+e,cap-e,v)*.9; o.y=ln(abs(v-cap),.05,e)+ln(abs(uu),.03,fu)*step(v,cap); o.y+=ln(abs(fract((v+abs(uu)*1.4)*5.)-.5),.12,e*5.)*.35*step(v,cap); o.z=ln(abs(v-cap),.05,e); }
   else if(pat==11){ float v=fract(V+.22*sin(U*6.2831853)); o.x=ln(abs(v-.5),.2,aa); o.y=ln(abs(abs(v-.5)-.34),.05,aa); o.z=o.y; }
+  else if(pat==12){ vec2 q=abs(vec2(fract(U),fract(V))-.5); vec2 e=vec2(fu,fv)*.8; vec2 g2=smoothstep(vec2(.27,.30)+e,vec2(.27,.30)-e,q), f2=smoothstep(vec2(.35,.38)+e,vec2(.35,.38)-e,q); float g=g2.x*g2.y, f=f2.x*f2.y, hs=hash12(floor(vec2(U,V))+floor(len*7.+r*31.)); float lit=step(.6,hs); o.x=g*(1.-lit); o.y=max(f-g,g*lit); o.z=g*lit; return clamp(o,0.,1.); }
+  else if(pat==13){ vec3 e=normalize(L); float d=length(e.xy), w1=fwidth(d)+.01; float hl=1.-smoothstep(.13-w1,.13+w1,length(e.xy-vec2(-.17,.2))); o.x=(1.-smoothstep(.40-w1,.40+w1,d))*(1.-hl); o.y=(1.-smoothstep(.56-w1,.56+w1,d))*smoothstep(.40-w1,.40+w1,d); o.z=hl*.5; return clamp(o,0.,1.); }
+  else if(pat==14){ float row=floor(V); vec2 q=abs(vec2(fract(U+.5*mod(row,2.)),fract(V))-.5); vec2 e=vec2(fu,fv); o.x=1.-smoothstep(.44-e.x,.44+e.x,q.x)*1.; o.x*=smoothstep(.42+e.y,.42-e.y,q.y); o.x*=.5+.5*hash12(vec2(floor(U+.5*mod(row,2.)),row)); }
   o.xyz*=mix(.35,1.,fadeA);
   return clamp(o,0.,1.);
 }
@@ -96,6 +99,9 @@ export function paintMaterial(zones, o = {}) {
         float wp = zf.y; float wn = vnoise3(vRest*9.)*.7+vnoise3(vRest*27.)*.3; float pm = smoothstep(wn-.04, wn+.04, wp*1.2-.1);
         vec3 wd = woodCol(vRest); if(uAsh>.001){ vec3 as=mix(vec3(.040,.034,.060),vec3(.135,.12,.175),S)*(.8+.4*br); as=mix(as,vec3(.42,.39,.50),pt.x*.75); as=mix(as,vec3(.74,.71,.80),pt.y*.8); as=mix(as,vec3(.80,.78,.86),el2*.6); as=mix(as,vec3(.008,.006,.014),el); wd=mix(wd,as,uAsh); } float wipe = (1.-smoothstep(.0,.09,abs(wn-(wp*1.2-.1))))*step(.001,wp)*step(wp,.999);
         diffuseColor.rgb = mix(wd, pc, pm); glowM *= pm;
+        #ifdef USE_COLOR
+        { float hh=vColor.x*6.2831853, cs=cos(hh), sn=sin(hh); const vec3 k3=vec3(.57735); vec3 v0=diffuseColor.rgb; v0=max(v0*cs+cross(k3,v0)*sn+k3*dot(k3,v0)*(1.-cs),0.); diffuseColor.rgb=mix(vec3(dot(v0,vec3(.33))),v0,vColor.y)*vColor.z; }
+        #endif
         { float gg = dot(diffuseColor.rgb, vec3(.3,.55,.15)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(gg*.8+.12)*vec3(.96,.97,1.05), uGray); glowM *= 1.-uGray; }`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(.78, zf.z + br*.12, pm);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
