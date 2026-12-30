@@ -308,10 +308,10 @@ struct TutorChat: View {
                     Button("Tomar foto", systemImage: "camera") { camera = true }.disabled(!UIImagePickerController.isSourceTypeAvailable(.camera))
                     Button("Elegir de Fotos", systemImage: "photo.on.rectangle") { pickPhotos = true }
                     Button("PDF", systemImage: "doc") { pickFile = true }
-                } label: { Image(systemName: "plus").font(.headline).frame(width: 44, height: 44).background(Theme.card, in: Circle()) }
+                } label: { Image(systemName: "plus").font(.headline).frame(width: 44, height: 44).background(Theme.cardHi, in: Circle()) }
                 .accessibilityLabel("Adjuntar")
                 TextField("Pregunta lo que sea", text: $draft, axis: .vertical).lineLimit(1...6).focused($typing)
-                    .padding(.horizontal, 16).padding(.vertical, 11).background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .padding(.horizontal, 16).padding(.vertical, 11).background(Theme.cardHi, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 Button {
                     if tutor.busy { tutor.stop() } else { tutor.send(draft, attachments: files, to: id); draft = ""; files = []; typing = false; note = nil }
                 } label: {
@@ -320,7 +320,7 @@ struct TutorChat: View {
                 .disabled(!tutor.busy && draft.trimmed.isEmpty && files.isEmpty)
                 .accessibilityLabel(tutor.busy ? "Detener" : "Enviar")
             }
-        }.padding(.horizontal, 16).padding(.vertical, 8).background(.ultraThinMaterial)
+        }.padding(.horizontal, 16).padding(.vertical, 8).background(Theme.bg)
     }
 
     private func cards() {

@@ -13,7 +13,9 @@ struct JarvisApp: App {
 
     @ViewBuilder private var root: some View {
         #if targetEnvironment(simulator)
-        if let screen = Demo.screen { screen } else { RootView() }
+        if let screen = Demo.screen { screen }
+        else if Demo.bottom { Color.clear.overlay(alignment: .bottom) { RootView().frame(height: 1750) } }
+        else { RootView() }
         #else
         RootView()
         #endif

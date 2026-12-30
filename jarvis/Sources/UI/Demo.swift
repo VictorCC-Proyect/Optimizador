@@ -63,7 +63,7 @@ enum Demo {
     ]
 
     private static var args: [String] { ProcessInfo.processInfo.arguments }
-    /// Con -abajo, las listas arrancan al final para fotografiar lo que no cabe.
+    /// Con -abajo la app se dibuja más alta que la pantalla y se fotografía la parte de abajo.
     static var bottom: Bool { args.contains("-abajo") }
 
     /// Hojas y pantallas internas que no están en una pestaña.
@@ -84,13 +84,3 @@ enum Demo {
     }
 }
 #endif
-
-extension View {
-    @ViewBuilder func demoScroll() -> some View {
-        #if targetEnvironment(simulator)
-        if Demo.bottom { defaultScrollAnchor(.bottom) } else { self }
-        #else
-        self
-        #endif
-    }
-}

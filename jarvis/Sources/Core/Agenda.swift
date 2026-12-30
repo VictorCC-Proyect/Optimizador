@@ -90,7 +90,7 @@ struct Agenda {
                                   tint: .green, done: data.gymLog.contains(key)))
         }
         for a in activities(on: date) {
-            out.append(AgendaItem(id: "act-\(a.id)", kind: .activity, title: a.title, detail: a.notes.isEmpty ? a.kind.title : a.notes,
+            out.append(AgendaItem(id: "act-\(a.id)", kind: .activity, title: a.title, detail: !a.notes.isEmpty ? a.notes : a.kind.title.plain == a.title.plain ? "" : a.kind.title,
                                   start: a.start, end: a.end, tint: a.kind == .trabajo ? .blue : .violet, ref: a.id))
         }
         for t in tasks(dueOn: date) {

@@ -124,7 +124,6 @@ extension View {
             .environment(\.defaultMinListRowHeight, 48)
             .contentMargins(.top, 8, for: .scrollContent)
             .listSectionSpacing(20)
-            .demoScroll()
     }
 
     func row() -> some View { listRowBackground(Theme.card) }

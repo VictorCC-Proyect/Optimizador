@@ -161,7 +161,7 @@ struct WeekGrid: View {
                         ForEach(first..<max(last, first + 1), id: \.self) { h in
                             Rectangle().fill(Theme.line.opacity(0.35)).frame(height: 0.5).offset(y: CGFloat(h - first) * hour)
                         }
-                        ForEach(list.filter { $0.weekday == d }) { c in block(c, first) }
+                        ForEach(list.filter { $0.weekday == d }) { c in block(c, first, letters: days.count > 6 ? 7 : days.count > 5 ? 9 : 11) }
                     }
                     .frame(maxWidth: .infinity, minHeight: CGFloat(last - first) * hour, maxHeight: CGFloat(last - first) * hour, alignment: .top)
                 }
@@ -171,12 +171,17 @@ struct WeekGrid: View {
         .card(12)
     }
 
-    private func block(_ c: ClassSession, _ first: Int) -> some View {
+    /// Acorta las palabras que no caben en la columna para que no se partan a la mitad.
+    private func short(_ name: String, _ letters: Int) -> String {
+        name.split(separator: " ").map { $0.count > letters ? String($0.prefix(letters - 2)) + "." : String($0) }.joined(separator: " ")
+    }
+
+    private func block(_ c: ClassSession, _ first: Int, letters: Int) -> some View {
         let s = store.subject(c.subjectID), color = (s?.tint ?? .cyan).color
         let height = max(22, CGFloat(c.end - c.start) / 60 * hour - 2)
         return Button { onTap(c) } label: {
             VStack(alignment: .leading, spacing: 1) {
-                Text(s?.name ?? "Clase").font(.system(size: 10, weight: .bold)).lineLimit(height > 60 ? 4 : 2).minimumScaleFactor(0.8)
+                Text(short(s?.name ?? "Clase", letters)).font(.system(size: 10, weight: .bold)).lineLimit(height > 60 ? 4 : 2).minimumScaleFactor(0.8)
                 if height > 40, !c.room.isEmpty { Text(c.room).font(.system(size: 9)).opacity(0.8).lineLimit(1) }
             }
             .foregroundStyle(Theme.text)
@@ -307,6 +312,7 @@ struct SubjectDetail: View {
                         TextField("%", value: $g.weight, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 44)
                         Text("%").foregroundStyle(Theme.muted)
                     }
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                 }
                 .onDelete { subject.wrappedValue.grades.remove(atOffsets: $0) }
                 Button("Agregar calificación", systemImage: "plus") {
