@@ -10,6 +10,9 @@ import { brushProp } from '../games/color/hero.js';
 import { MODELOS } from '../games/ajolote/cosas.js';
 import { MODELOS_P, ofrenda, Flamas } from '../games/llorona/panteon.js';
 import { Ella } from '../games/llorona/ella.js';
+import { RIV, MASCARAS, pintaMascara } from '../games/lucha/rivales.js';
+import { enmascara } from '../games/lucha/mascaras.js';
+import { kit, P as KP } from '../gfx/kit.js';
 
 const V3 = THREE.Vector3, _a = new V3();
 // Ayudante para poner cosas sobre una isla
@@ -40,6 +43,10 @@ export const DIORAMAS = {
   async llorona(d, next) {
     const put = (n, x, z, s, ry = 0) => { const q = MODELOS_P[n](); return d.add(new THREE.Mesh(q.geo, q.mat), x, 0, z, s, ry); }; put('cripta', -1.85, -1.55, 0.72, 0.55); put('seco', 2.3, -1.9, 0.62, 0.4); await next(); put('cruzota', 2.75, 1.5, 0.36, -0.7); put('lapida', -2.75, 0.75, 0.42, 0.9); put('calavera', 2.95, -0.75, 0.4, -0.9); await next(); const o = ofrenda(); d.add(new THREE.Mesh(o.geo, o.mat), 1.75, 0, 0.35, 0.6, -0.5); const F = new Flamas(24); d.g.add(F.mesh); F.add(1.8, 0.98, 0.25, 0.6, '#ff9a3c', 1.1); for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.3, r = 2.2 + (i % 3) * 0.4; F.add(Math.sin(a) * r, 0.16, Math.cos(a) * r, 0.24, '#ffb04a', 0.8); } const fl = MODELOS_P.flor(); for (let i = 0; i < 12; i++) { const t = i / 11, m = d.add(new THREE.Mesh(fl.geo, fl.mat), -0.9 + t * 2.0 + Math.sin(i * 2.3) * 0.16, 0.01, 2.9 - t * 2.9, 0.55 + (i % 3) * 0.12, i); m.castShadow = false; } await next();
     const g = { scene: d.g, pl: { x: 0, z: 9 }, sfx() {}, zonas: () => [], pan: null }, E = new Ella(g, { noche: 1 }); E.fijo = true; E.modo = 'ronda'; E.p.x = -0.15; E.p.z = -0.35; E.pena = 1; E.lz.intensity = 0; E.lz.visible = false; E.esc = 1.3; d.L.push({ update() {}, root: E.ch.root, dispose: () => E.ch.dispose() }); d.tick((dt, t) => { E.p.x = -0.1 + Math.sin(t * 0.32) * 0.75; E.p.z = -0.35 + Math.cos(t * 0.32) * 0.3; E.yaw = Math.sin(t * 0.32 + 1.2) * 0.7; E.pena = 0.5 + 0.5 * Math.sin(t * 0.5); E.gr = t % 11 > 9.6 ? 1 : 0; E.brazo += (E.gr - E.brazo) * dt * 4; E.v = 0.8; E.update(dt, t); F.update(t); }); d.hero = { x: -1.3, z: 2.05, yaw: 0.35, anim: 'idle' };
+  },
+  async lucha(d, next) {
+    const r = kit((k) => { k.Z('lona', KP('rayas', 6, 6, '#fff1d6', '#ffe0b0', '#ff5f86', '#14c7c0', 0.05), { polar: 1, len: 1 }).cyl([0, 0.62, 0], [0, 0.72, 0], 2.2, 2.2, { seg: 4, cap: 1 }); k.Z('falda', KP('zigzag', 7, 1.2, '#d61f45', '#8f0f35', '#ffd23f', '#14d6c9', 0.12), { len: 0.6 }).cyl([0, 0, 0], [0, 0.63, 0], 2.16, 2.2, { seg: 4 }); const e = 1.5; k.Z('poste', KP('greca', 3, 6, '#ffd23f', '#ff9d1c', '#d61f45', '#fff', 0.3), { len: 1.4 }); for (const x of [-e, e]) for (const z of [-e, e]) { k.cyl([x, 0.6, z], [x, 2.05, z], 0.085, 0.075, { seg: 8, cap: 1 }).ball([x, 2.12, z], 0.13, { seg: 8 }); } [['#fff3c4', 1.15], ['#ff5fa8', 1.5], ['#14d6c9', 1.86]].forEach(([c, y], i) => { k.Z('c' + i, KP('liso', 1, 1, c, c, c, c, 0.25)); for (const q of [[-e, -e, e, -e], [e, -e, e, e], [e, e, -e, e], [-e, e, -e, -e]]) if (q[1] !== e || q[3] !== e) k.cyl([q[0], y, q[1]], [q[2], y, q[3]], 0.035, 0.035, { seg: 6 }); }); }, { bev: 0.03, edgeW: 0.008 }); d.add(new THREE.Mesh(r.geo, r.mat), 0.35, 0, -0.45, 1, 0.12); await next();
+    const A = ['tamal', 'chancla'].map((id, i) => { const f = RIV[id], M = MASCARAS[id], c = d.char({ ...f.cfg, paint: { ...(f.cfg.paint || {}), ...pintaMascara(M) } }, { x: i ? 1.05 : -0.35, y: 0.72, z: -0.35, yaw: i ? -1.1 : 1.1, s: 1.08, anim: 'idle', mood: 'furia' }); enmascara(c, M); return c; }); await next(); let w = 1.5, n = 0; d.tick((dt) => { w -= dt; if (w < 0) { const a = A[n % 2], b = A[(n + 1) % 2]; n++; w = rnd(1.4, 2.6); a.play(rpick(['atk1', 'atk2', 'atk3']), 0.45); setTimeout(() => { b.play?.('hurt', 0.5); b.squash?.(0.75); }, 190); if (rnd() < 0.3) setTimeout(() => a.play?.('cheer', 1.1), 700); } }); d.hero = { x: -1.75, z: 1.75, yaw: 0.35, anim: 'cheer' };
   },
 };
 export { rpick, hyp, TAU };

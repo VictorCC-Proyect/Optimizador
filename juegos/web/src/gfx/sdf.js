@@ -61,6 +61,7 @@ export class SdfModel {
     const o = i * 16, D = this.D, t = this.ty[i];
     if (t === CAP) {
       const pax = x - D[o], pay = y - D[o + 1], paz = z - D[o + 2], bx = D[o + 3], by = D[o + 4], bz = D[o + 5], l2 = D[o + 6], rr = D[o + 7], a2 = D[o + 8], il2 = D[o + 9];
+      if (a2 <= 1e-9) return Math.min(Math.sqrt(pax * pax + pay * pay + paz * paz) - D[o + 10], Math.sqrt((pax - bx) ** 2 + (pay - by) ** 2 + (paz - bz) ** 2) - D[o + 11]); // una bola contiene a la otra
       const yy = pax * bx + pay * by + paz * bz, zz = yy - l2;
       const qx = pax * l2 - bx * yy, qy = pay * l2 - by * yy, qz = paz * l2 - bz * yy, x2 = qx * qx + qy * qy + qz * qz;
       const y2 = yy * yy * l2, z2 = zz * zz * l2, k = (rr < 0 ? -1 : 1) * rr * rr * x2;
@@ -113,7 +114,7 @@ export class SdfModel {
     const cells = [0, 1, 2].map((j) => Math.ceil((this.max[j] - this.min[j] + 2 * pad) / h / S) * S);
     const [cx, cy, cz] = cells, nx = cx + 1, ny = cy + 1, nxy = nx * ny, F = new Float32Array(nxy * (cz + 1)).fill(NaN);
     const cidx = new Int32Array(cx * cy * cz).fill(-1), active = [];
-    const half = S * h * 0.5, lim = half * 1.7321 * 1.45 + 0.004;
+    const half = S * h * 0.5, lim = half * 1.7321 * 1.6 + 0.004;
     for (let bk = 0; bk < cz; bk += S) for (let bj = 0; bj < cy; bj += S) for (let bi = 0; bi < cx; bi += S) {
       const d = this.dist(mn[0] + bi * h + half, mn[1] + bj * h + half, mn[2] + bk * h + half);
       if (Math.abs(d) > lim) continue;
@@ -143,7 +144,7 @@ export class SdfModel {
     project();
     { // Relajar la malla para que los triángulos queden parejos.
       const A = new Float64Array(nv * 3), c = new Uint8Array(nv), link = (p, q) => { A[p * 3] += X[q * 3]; A[p * 3 + 1] += X[q * 3 + 1]; A[p * 3 + 2] += X[q * 3 + 2]; c[p]++; };
-      for (let q = 0; q < quads.length; q += 4) for (let e = 0; e < 4; e++) { link(quads[q + e], quads[q + ((e + 1) & 3)]); link(quads[q + ((e + 1) & 3)], quads[q + e]); }
+      for (let q = 0; q < quads.length; q += 4) for (let e = 0; e < 4 && Math.min(quads[q], quads[q + 1], quads[q + 2], quads[q + 3]) >= 0; e++) { link(quads[q + e], quads[q + ((e + 1) & 3)]); link(quads[q + ((e + 1) & 3)], quads[q + e]); }
       for (let i = 0; i < nv; i++) if (c[i]) for (let j = 0; j < 3; j++) X[i * 3 + j] += (A[i * 3 + j] / c[i] - X[i * 3 + j]) * 0.6;
       project();
     }
