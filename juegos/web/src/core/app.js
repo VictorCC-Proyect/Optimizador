@@ -39,7 +39,7 @@ export class App {
   frame(now) { requestAnimationFrame(this._f); const ms = now - this.last; this.last = now; if (this.testing || document.hidden || this.lost) return; this.adapt(ms); this.step(Math.min(ms / 1000, 0.05)); this.draw(); }
   step(dt) {
     const s = this.scene; this.t += dt; if (!s || !s.ready) { this.input.endFrame(); return; }
-    if (!this.paused) { let k = 1; if (this.hs > 0) { this.hs -= dt; k = 0.03; } else if (this.slowT > 0) { this.slowT -= dt; k = this.slowK; } const d = dt * k; s.time += d; s.real += dt; s.dt = d; s.update(d, dt); s.after(d, dt); if (s.playing) save.d.stats.time += dt; }
+    if (!this.paused) { let k = 1; if (this.hs > 0) { this.hs -= dt; k = 0.03; } else if (this.slowT > 0) { this.slowT -= dt; k = this.slowK; } const d = dt * k; s.time += d; s.real += dt; s.dt = d; this.post.decay(dt); s.update(d, dt); s.after(d, dt); if (s.playing) save.d.stats.time += dt; }
     this.input.endFrame();
   }
   draw() { const s = this.scene; if (!s || !s.ready || this.lost) return; this.r.info.reset(); paintShared().uTime.value = s.time; s.draw(); }

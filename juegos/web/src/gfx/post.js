@@ -44,6 +44,9 @@ export class Post {
     this.levels = 5; this.samples = 4; this.rts = null; this.scale = 1; this.reset();
   }
   reset() { this.p = { bloom: 0.55, threshold: 1, exposure: 1, contrast: 0.3, sat: 1.12, vig: 0.24, grain: 0.022, ab: 0, tilt: 0, tiltC: 0.5, tiltR: 0.42, radial: 0, radC: [0.5, 0.5], rays: 0, sun: null, sharp: 0.22, warp: 0, shadow: [0.0, 0.0, 0.02], high: [0, 0, 0], tint: [1, 1, 1], fade: 0, fadeC: [0, 0, 0], gray: 0, hurt: 0, hurtC: [0.75, 0, 0.08] }; this.flash = [0, 0, 0]; }
+  // Destello de pantalla que se apaga solo
+  burst(v = 0.5, c = [1, 0.95, 0.85]) { for (let i = 0; i < 3; i++) this.flash[i] = Math.max(this.flash[i], v * c[i]); }
+  decay(dt) { for (let i = 0; i < 3; i++) this.flash[i] = Math.max(0, this.flash[i] - dt * (0.5 + this.flash[i] * 2.4)); }
   setSize(w, h) { // en pixeles de salida
     w = Math.max(2, Math.round(w)); h = Math.max(2, Math.round(h)); if (this.w === w && this.h === h && this.rts) return; this.w = w; this.h = h; this.disposeRT();
     const f = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false };

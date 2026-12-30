@@ -32,7 +32,7 @@ class Boss {
   update(dt) { this.t += dt; if (!this.g.cine && !this.H.dead) this.step(dt); this.body(dt); }
   dispose() { this.free?.(); if (this.fence) this.fence.on = false; }
 }
-const quadCommon = { flash() { this.q.hitFlash(1); this.q.squash(0.86); }, paint(v) { this.q.setPaint(v); }, act(n, d) { this.q.play(n, d); }, pose(p) { this.q.set(p); } };
+const quadCommon = { flash() { this.q.hitFlash(0.5); this.q.squash(0.86); }, paint(v) { this.q.setPaint(v); }, act(n, d) { this.q.play(n, d); }, pose(p) { this.q.set(p); } };
 
 // ——— 1. Tatú: rueda como bola. Hay que hacer que choque con los pilares. ———
 export class Tatu extends Boss {
