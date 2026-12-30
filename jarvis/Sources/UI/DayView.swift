@@ -441,7 +441,7 @@ struct SleepPage: View {
 
     private func big(_ title: String, _ m: DayMinute, _ icon: String, _ color: Color) -> some View {
         VStack(spacing: 4) {
-            Label(title, systemImage: icon).font(.caption.weight(.semibold)).foregroundStyle(color)
+            Label(title, systemImage: icon).labelStyle(TightLabel()).font(.caption.weight(.semibold)).foregroundStyle(color)
             Text(Fmt.time(m)).font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit()).minimumScaleFactor(0.6).lineLimit(1)
         }.frame(maxWidth: .infinity).accessibilityElement(children: .combine)
     }
@@ -504,7 +504,7 @@ struct HabitsPage: View {
                         HStack(spacing: 12) {
                             IconBadge(icon: h.icon, color: n >= h.target ? Theme.green : Theme.accent)
                             VStack(alignment: .leading, spacing: 5) {
-                                HStack { Text(h.name); Spacer(); if streak > 1 { Label("\(streak)", systemImage: "flame.fill").font(.caption.bold()).foregroundStyle(Theme.amber).accessibilityLabel("Racha de \(streak) días") } }
+                                HStack { Text(h.name); Spacer(); if streak > 1 { Label("\(streak)", systemImage: "flame.fill").labelStyle(TightLabel()).font(.caption.bold()).foregroundStyle(Theme.amber).accessibilityLabel("Racha de \(streak) días") } }
                                 if h.target > 1 { Bar(progress: Double(n) / Double(h.target), color: n >= h.target ? Theme.green : Theme.accent); Text("\(n) de \(h.target)").font(.caption).foregroundStyle(Theme.muted) }
                             }
                             if h.target > 1, n > 0 { Button { h.log[key] = n - 1 } label: { Image(systemName: "minus.circle").font(.title2).foregroundStyle(Theme.muted) }.buttonStyle(.plain).accessibilityLabel("Quitar uno") }

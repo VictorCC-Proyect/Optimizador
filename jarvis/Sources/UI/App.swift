@@ -11,9 +11,17 @@ struct JarvisApp: App {
     @StateObject private var notifications = Notifications.shared
     @Environment(\.scenePhase) private var scene
 
+    @ViewBuilder private var root: some View {
+        #if targetEnvironment(simulator)
+        if let screen = Demo.screen { screen } else { RootView() }
+        #else
+        RootView()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
-            RootView()
+            root
                 .environmentObject(store).environmentObject(router).environmentObject(brain)
                 .environmentObject(voice).environmentObject(calendar).environmentObject(notifications)
                 .preferredColorScheme(.dark)

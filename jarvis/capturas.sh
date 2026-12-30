@@ -18,12 +18,17 @@ shot() { # nombre, espera, argumentos…
   xcrun simctl terminate "$SIM" "$ID" >/dev/null 2>&1 || true
   xcrun simctl launch "$SIM" "$ID" "$@" >/dev/null
   sleep "$wait"
-  if ! xcrun simctl spawn "$SIM" launchctl list | grep -q "$ID"; then echo "::error::La app se cerró en la pantalla $name"; FAILED=1; fi
+  # Primero todo a una variable: con `grep -q` directo, el corte de la tubería parecía una caída.
+  local running; running=$(xcrun simctl spawn "$SIM" launchctl list)
+  if ! grep -q "$ID" <<<"$running"; then echo "::error::La app se cerró en la pantalla $name"; FAILED=1; fi
   xcrun simctl io "$SIM" screenshot --type=png "$OUT/$name.png" >/dev/null 2>&1
 }
 FAILED=0
 shot 00-bienvenida 8
-for s in jarvis horario tareas temas maestro dia gym sueno habitos dinero movimientos metas ajustes; do
+for s in jarvis horario tareas temas maestro dia gym sueno habitos dinero movimientos metas ajustes clase quiz tarjetas enfoque materia editar-tarea editar-meta foto; do
   shot "$s" 4 -demo -screen "$s"
+done
+for s in horario temas dia gym sueno dinero; do
+  shot "$s-abajo" 4 -demo -screen "$s" -abajo
 done
 exit $FAILED

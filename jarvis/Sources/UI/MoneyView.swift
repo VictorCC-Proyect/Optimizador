@@ -112,7 +112,7 @@ struct MoneySummary: View {
         VStack(alignment: .leading, spacing: 2) { Text(t).font(.caption).foregroundStyle(Theme.muted); Text(Fmt.money(v)).font(.title3.weight(.semibold).monospacedDigit()) }.accessibilityElement(children: .combine)
     }
     private func big(_ t: String, _ icon: String, _ c: Color, _ go: @escaping () -> Void) -> some View {
-        Button(action: go) { Label(t, systemImage: icon).font(.headline).foregroundStyle(c).frame(maxWidth: .infinity, minHeight: 48).background(c.opacity(0.16), in: RoundedRectangle(cornerRadius: 14)) }.buttonStyle(.plain)
+        Button(action: go) { Label(t, systemImage: icon).labelStyle(TightLabel()).font(.headline).foregroundStyle(c).frame(maxWidth: .infinity, minHeight: 48).background(c.opacity(0.16), in: RoundedRectangle(cornerRadius: 14)) }.buttonStyle(.plain)
     }
     private func line(_ t: String, _ v: Double, bold: Bool = false) -> some View {
         HStack { Text(t).foregroundStyle(bold ? Theme.text : Theme.muted); Spacer(); Text(Fmt.money(v.rounded())).monospacedDigit().foregroundStyle(bold && v < 0 ? Theme.red : Theme.text) }.fontWeight(bold ? .semibold : .regular)

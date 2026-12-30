@@ -4,7 +4,7 @@ enum Week {
     /// Lunes primero.
     static let ordered = [2, 3, 4, 5, 6, 7, 1]
     static let names = [1: "domingo", 2: "lunes", 3: "martes", 4: "miércoles", 5: "jueves", 6: "viernes", 7: "sábado"]
-    static let short = [1: "D", 2: "L", 3: "M", 4: "X", 5: "J", 6: "V", 7: "S"]
+    static let short = [1: "D", 2: "L", 3: "M", 4: "M", 5: "J", 6: "V", 7: "S"]
 
     static func name(_ weekday: Int) -> String { names[weekday] ?? "" }
     static func shift(_ weekday: Int, by days: Int) -> Int { ((weekday - 1 + days) % 7 + 7) % 7 + 1 }

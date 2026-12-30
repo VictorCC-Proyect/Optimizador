@@ -17,10 +17,10 @@ struct SettingsView: View {
             List {
                 BrainSection()
                 Section("Tú") {
-                    TextField("Nombre", text: $store.data.profile.name)
-                    TextField("Cómo te digo (señor, jefa, tu apodo…)", text: $store.data.profile.treatment)
-                    TextField("Carrera", text: $store.data.profile.career)
-                    TextField("Escuela", text: $store.data.profile.school)
+                    NamedField(title: "Nombre", text: $store.data.profile.name)
+                    NamedField(title: "Cómo te digo", prompt: "señor, jefa, tu apodo…", text: $store.data.profile.treatment)
+                    NamedField(title: "Carrera", text: $store.data.profile.career)
+                    NamedField(title: "Escuela", text: $store.data.profile.school)
                     Picker("Escala de calificaciones", selection: $store.data.profile.gradeMax) { Text("0 a 10").tag(10.0); Text("0 a 100").tag(100.0) }
                         .onChange(of: store.data.profile.gradeMax) { old, new in store.data.profile.gradePass *= new / old }
                     HStack { Text("Se aprueba con"); Spacer(); TextField("6", value: $store.data.profile.gradePass, format: .number).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 70) }

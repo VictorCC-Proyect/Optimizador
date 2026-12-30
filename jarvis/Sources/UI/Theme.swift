@@ -86,6 +86,24 @@ extension MoneyCategory {
 
 // MARK: - Piezas
 
+/// Ícono pegado a su texto; dentro de una lista el estilo normal deja mucho hueco.
+struct TightLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View { HStack(spacing: 5) { configuration.icon; configuration.title } }
+}
+
+/// Campo con su nombre a la izquierda, para que se entienda aun cuando ya está lleno.
+struct NamedField: View {
+    let title: String
+    var prompt = ""
+    @Binding var text: String
+    var body: some View {
+        HStack(spacing: 16) {
+            Text(title).foregroundStyle(Theme.muted)
+            TextField(title, text: $text, prompt: Text(prompt)).multilineTextAlignment(.trailing)
+        }
+    }
+}
+
 struct Card: ViewModifier {
     var padding: CGFloat = 16
     func body(content: Content) -> some View {
@@ -104,6 +122,9 @@ extension View {
         self.scrollContentBackground(.hidden)
             .background(Theme.bg.ignoresSafeArea())
             .environment(\.defaultMinListRowHeight, 48)
+            .contentMargins(.top, 8, for: .scrollContent)
+            .listSectionSpacing(20)
+            .demoScroll()
     }
 
     func row() -> some View { listRowBackground(Theme.card) }

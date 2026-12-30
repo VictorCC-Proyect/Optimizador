@@ -139,7 +139,7 @@ struct Agenda {
         return out
     }
 
-    /// Cosas que se enciman en un día: "Gym se encima con Bioquímica (18:00)".
+    /// Cosas que se enciman en un día: "Gym se encima con Cálculo (18:00)".
     func conflicts(on date: Date) -> [String] {
         let b = busy(on: date)
         var out: [String] = []

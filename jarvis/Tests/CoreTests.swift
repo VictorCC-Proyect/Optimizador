@@ -20,7 +20,7 @@ final class CoreTests: XCTestCase {
 
     func sample() -> AppData {
         var a = AppData()
-        a.subjects = [Subject(id: bio, name: "Bioquímica"), Subject(id: gas, name: "Gastronomía nutricional", tint: .amber)]
+        a.subjects = [Subject(id: bio, name: "Química"), Subject(id: gas, name: "Programación web", tint: .amber)]
         for wd in [2, 4, 6] { a.classes.append(ClassSession(subjectID: bio, weekday: wd, start: 7 * 60, end: 9 * 60, room: "B204")) }
         a.classes.append(ClassSession(subjectID: gas, weekday: 2, start: 13 * 60, end: 15 * 60))
         a.gym = [2, 3, 4, 5, 6].map { GymDay(weekday: $0, start: 18 * 60, end: 19 * 60 + 30, routine: "Pierna") }
@@ -265,7 +265,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(data.money.transactions.count, 2)
         XCTAssertEqual(b.answer("recuérdame comprar pollo mañana a las 6 de la tarde", data: &data)?.actions, ["Recordatorio: Comprar pollo"])
         XCTAssertEqual(data.reminders.first?.date, d(2027, 1, 12, 18))
-        XCTAssertTrue(b.answer("¿Qué tengo hoy?", data: &data)!.text.contains("Gastronomía"))
+        XCTAssertTrue(b.answer("¿Qué tengo hoy?", data: &data)!.text.contains("Programación"))
         XCTAssertTrue(b.answer("¿cuál es mi siguiente clase?", data: &data)!.text.contains("13:00"))
         XCTAssertTrue(b.answer("¿a qué hora me duermo?", data: &data)!.text.contains("acuéstate"))
         XCTAssertTrue(b.answer("¿cuánto tengo ahorrado?", data: &data)!.isMoney)
@@ -285,7 +285,7 @@ final class CoreTests: XCTestCase {
     func testActionsAddTaskAndAvoidDuplicate() {
         var data = sample()
         let a = Actions(cal: cal, now: now)
-        let args: JSON = ["titulo": "Reporte de práctica", "materia": "bioquimica", "tipo": "trabajo", "entrega": "2027-01-15T10:00"]
+        let args: JSON = ["titulo": "Reporte de práctica", "materia": "quimica", "tipo": "trabajo", "entrega": "2027-01-15T10:00"]
         XCTAssertNotNil(a.run("agregar_tarea", args, on: &data).chip)
         XCTAssertEqual(data.tasks[0].subjectID, bio)
         XCTAssertEqual(data.tasks[0].due, d(2027, 1, 15, 10))
@@ -313,9 +313,9 @@ final class CoreTests: XCTestCase {
     func testActionsClassGymGoal() {
         var data = AppData()
         let a = Actions(cal: cal, now: now)
-        _ = a.run("agregar_clase", ["materia": "anatomía", "dias": ["miércoles", "lunes"], "inicio": "07:00", "fin": "08:30", "salon": "A1"], on: &data)
-        _ = a.run("agregar_clase", ["materia": "Anatomia", "dias": ["lunes"], "inicio": "07:30", "fin": "09:00"], on: &data)
-        XCTAssertEqual(data.subjects.map(\.name), ["Anatomía"])
+        _ = a.run("agregar_clase", ["materia": "economía", "dias": ["miércoles", "lunes"], "inicio": "07:00", "fin": "08:30", "salon": "A1"], on: &data)
+        _ = a.run("agregar_clase", ["materia": "Economia", "dias": ["lunes"], "inicio": "07:30", "fin": "09:00"], on: &data)
+        XCTAssertEqual(data.subjects.map(\.name), ["Economía"])
         XCTAssertEqual(data.classes.count, 2)
         _ = a.run("configurar_gym", ["dias": ["lunes", "martes"], "inicio": "18:00", "fin": "19:30", "rutina": "Push"], on: &data)
         XCTAssertEqual(data.gym.count, 2)

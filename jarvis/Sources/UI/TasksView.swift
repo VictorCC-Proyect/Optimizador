@@ -93,7 +93,7 @@ struct TaskRow: View {
                         Text(task.title).strikethrough(task.isDone).foregroundStyle(task.isDone ? Theme.muted : Theme.text).lineLimit(2)
                     }
                     HStack(spacing: 6) {
-                        Label([subject?.name, Fmt.dayTime(task.due)].compactMap { $0 }.joined(separator: " · "), systemImage: task.kind.icon)
+                        Label([subject?.name, Fmt.dayTime(task.due)].compactMap { $0 }.joined(separator: " · "), systemImage: task.kind.icon).labelStyle(TightLabel())
                         if !task.subtasks.isEmpty { Text("\(task.subtasks.filter(\.done).count)/\(task.subtasks.count)") }
                     }
                     .font(.caption).foregroundStyle(late ? Theme.red : Theme.muted).lineLimit(1)

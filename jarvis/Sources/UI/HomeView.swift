@@ -20,7 +20,11 @@ struct HomeView: View {
                     if !typing { orb }
                     exchange
                     if !typing {
-                        Flow(centered: true) { ForEach(suggestions, id: \.self) { s in Chip(title: s) { send(s, spoken: false) } } }
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) { ForEach(suggestions, id: \.self) { s in Chip(title: s) { send(s, spoken: false) } } }
+                        }
+                        .contentMargins(.horizontal, 16, for: .scrollContent)
+                        .padding(.horizontal, -16)
                         TimelineView(.everyMinute) { tl in HomeCards(now: tl.date) }
                     }
                 }
@@ -105,7 +109,7 @@ struct HomeView: View {
     private var orb: some View {
         Button { voice.toggle(handsFree: store.data.settings.handsFree) } label: {
             VStack(spacing: 4) {
-                Orb(phase: voice.phase, level: voice.level).frame(width: 290, height: 290)
+                Orb(phase: voice.phase, level: voice.level).frame(width: 264, height: 264)
                 Text(status.uppercased()).font(.caption2.weight(.semibold)).tracking(3).foregroundStyle(voice.phase == .idle ? Theme.muted : Theme.accent)
                     .contentTransition(.opacity)
             }
@@ -162,7 +166,7 @@ struct HomeView: View {
                 .submitLabel(.send)
                 .onSubmit { send(draft, spoken: false) }
                 .padding(.horizontal, 16).padding(.vertical, 11)
-                .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .background(Theme.cardHi, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             Button {
                 if draft.trimmed.isEmpty { typing = false; voice.toggle(handsFree: store.data.settings.handsFree) } else { send(draft, spoken: false) }
             } label: {
@@ -175,7 +179,9 @@ struct HomeView: View {
             .disabled(brain.busy)
             .accessibilityLabel(draft.trimmed.isEmpty ? "Hablar" : "Enviar")
         }
-        .padding(.horizontal, 16).padding(.vertical, 8)
+        .padding(.horizontal, 16).padding(.top, 20).padding(.bottom, 8)
+        // Tapa las tarjetas que pasan por debajo.
+        .background { LinearGradient(stops: [.init(color: Theme.bg.opacity(0), location: 0), .init(color: Theme.bg, location: 0.35)], startPoint: .top, endPoint: .bottom).ignoresSafeArea() }
     }
 }
 

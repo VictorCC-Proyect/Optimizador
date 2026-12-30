@@ -42,7 +42,7 @@ struct ImportView: View {
                         }
                     } footer: { Text(focus == .clases ? "Sirve la captura del portal de tu escuela o una foto del horario impreso." : "Sirve una captura de Notas, WhatsApp, Classroom o el pizarrón.") }.row()
                     Section("O pega el texto") {
-                        TextField(focus == .clases ? "Lunes 7:00–9:00 Bioquímica salón B204…" : "gastro: receta baja en sodio, viernes\nfisio: reporte lunes 10 am…", text: $text, axis: .vertical).lineLimit(4...12)
+                        TextField(focus == .clases ? "Lunes 7:00–9:00 Cálculo salón B204…" : "cálculo: ejercicios 1 al 10, viernes\nhistoria: ensayo lunes 10 am…", text: $text, axis: .vertical).lineLimit(4...12)
                     }.row()
                     Section {
                         Button { Task { await read() } } label: {
