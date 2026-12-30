@@ -38,7 +38,7 @@ final class Tutor: ObservableObject {
     static var pending: [UUID: String] = [:]
 
     /// Historial para la IA; las fotos solo viajan con los últimos mensajes para no gastar de más.
-    static func contents(_ messages: [ChatMessage]) -> [JSON] {
+    nonisolated static func contents(_ messages: [ChatMessage]) -> [JSON] {
         var recent = messages.filter { $0.role != .notice }.suffix(16)
         while recent.first?.role == .jarvis { recent.removeFirst() }
         let withFiles = Set(recent.filter { !$0.attachments.isEmpty }.suffix(3).map(\.id))

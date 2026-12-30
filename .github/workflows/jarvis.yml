@@ -76,7 +76,7 @@ jobs:
         working-directory: jarvis
         run: ./capturas.sh build/Build/Products/Debug-iphonesimulator/Jarvis.app capturas
       - name: Copia chica de las capturas en el registro
-        if: always() && contains(github.event.head_commit.message, '[capturas]')
+        if: always() && hashFiles('jarvis/capturas/*.png') != '' && contains(github.event.head_commit.message, '[capturas]')
         working-directory: jarvis/capturas
         run: |
           for f in *.png; do
