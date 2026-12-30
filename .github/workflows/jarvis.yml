@@ -21,9 +21,14 @@ jobs:
         run: swift test
 
   ipa:
-    runs-on: macos-26
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Usar el Xcode 26 más reciente (hace falta para AlarmKit)
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
       - run: brew install xcodegen
       - name: Generar proyecto de Xcode
         working-directory: jarvis

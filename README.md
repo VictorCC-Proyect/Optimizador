@@ -1,5 +1,7 @@
 # ⚡ Optimizador
 
+> 📱 Apps para iPhone en este repositorio: [**Jarvis**](jarvis/README.md) (escuela, día a día y dinero) y [**Optimizador para iPhone**](ios/README.md).
+
 Optimizador de rendimiento para laptops con **Windows 10/11**, inspirado en Hone.
 Detecta automáticamente el hardware de tu laptop, mide en tiempo real el uso de
 CPU, GPU y RAM, y aplica optimizaciones **reversibles** pensadas para bajar el
