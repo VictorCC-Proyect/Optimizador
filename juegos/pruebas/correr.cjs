@@ -1,0 +1,12 @@
+// Corre un guion de prueba dentro de la app en Chromium: node pruebas/correr.cjs guion.js [ancho alto] [carpeta]
+// El guion tiene: A (app), T (THREE), foto(nombre), pasos(n), y puede usar await.
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+(async () => {
+  const [, , script, w = 430, h = 932, dir = '/tmp/fotos'] = process.argv; fs.mkdirSync(dir, { recursive: true });
+  const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +(process.env.DPR || 1), hasTouch: true }); const p = await c.newPage(); let errs = 0; const t0 = Date.now(), T = () => ((Date.now() - t0) / 1000).toFixed(1) + 's';
+  p.on('console', (m) => { const t = m.text(); if (/GPU stall|GL Driver|Automatic fallback|useProgram: program not valid/.test(t)) return; if (m.type() === 'error') { errs++; const k = (/ERROR: .*/.exec(t) || [t])[0].slice(0, 300); if (seen.has(k)) return; seen.add(k); if (/Shader Error/.test(t)) return console.log(T(), '[SHADER]', (/Material Type: \w+/.exec(t) || [''])[0], t.slice(t.indexOf('ERROR:'), t.indexOf('ERROR:') + 900)); } console.log(T(), m.type() === 'error' ? '[ERROR]' : '·', t.slice(0, 900)); }); const seen = new Set();
+  p.on('pageerror', (e) => { errs++; console.log(T(), '[FALLA]', e.message, (e.stack || '').split('\n').slice(0, 6).join('\n')); });
+  await p.exposeFunction('_foto', async (n) => { await p.screenshot({ path: path.join(dir, n + '.png') }); }); const save = process.env.SAVE; if (save) await p.addInitScript((s) => { window.__ALEBRIA_SAVE__ = s; }, fs.readFileSync(save, 'utf8'));
+  await p.goto('file://' + path.resolve(__dirname, '../dist/index.html') + '#test'); await p.waitForFunction('window.A && window.A.scene && window.A.scene.ready', null, { timeout: 120000 }).catch((e) => console.log('no arrancó:', e.message));
+  const src = fs.readFileSync(script, 'utf8'); const r = await p.evaluate(`(async()=>{ const A=window.A,T=window.THREE3; const foto=async(n)=>{ A.draw(); await new Promise(r=>setTimeout(r,30)); await window._foto(n); }; const pasos=(n,dt)=>A.steps(n,dt); const espera=(ms)=>new Promise(r=>setTimeout(r,ms)); ${src}\n})()`).catch((e) => { errs++; console.log('[FALLA guion]', e.message.slice(0, 2500)); }); if (r !== undefined) console.log('=>', JSON.stringify(r)); console.log(T(), errs ? 'CON ERRORES: ' + errs : 'sin errores'); await b.close(); process.exit(errs ? 1 : 0);
+})();

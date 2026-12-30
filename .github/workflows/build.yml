@@ -5,6 +5,8 @@ on:
     paths-ignore:
       - "ios/**"
       - ".github/workflows/ios.yml"
+      - "juegos/**"
+      - ".github/workflows/juegos.yml"
   workflow_dispatch:
 
 jobs:
