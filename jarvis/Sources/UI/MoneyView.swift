@@ -72,7 +72,7 @@ struct MoneySummary: View {
                     Button { recurring = RecurringDraft(item: r) } label: {
                         HStack(spacing: 12) {
                             IconBadge(icon: r.category.icon, color: r.kind == .ingreso ? Theme.green : Theme.amber, size: 34)
-                            VStack(alignment: .leading, spacing: 2) { Text(r.name); Text("\(r.frequency.title) · próximo \(Fmt.day(r.next))").font(.caption).foregroundStyle(Theme.muted).lineLimit(1) }
+                            VStack(alignment: .leading, spacing: 2) { Text(r.name); Text("\(r.frequency.title.components(separatedBy: " (")[0]) · próximo \(Fmt.day(r.next))").font(.caption).foregroundStyle(Theme.muted).lineLimit(1) }
                             Spacer()
                             Text("\(r.kind == .ingreso ? "+" : "−")\(Fmt.money(r.amount))").monospacedDigit()
                         }.contentShape(Rectangle())
@@ -144,7 +144,7 @@ struct FlowChart: View {
             .chartXScale(domain: months.map { label($0.start) })
             .chartYAxis { AxisMarks(values: .automatic(desiredCount: 3)) { v in
                 AxisGridLine().foregroundStyle(Theme.line.opacity(0.6))
-                AxisValueLabel { if let d = v.as(Double.self) { Text(d >= 10_000 ? "\(Int(d / 1000))K" : Fmt.money(d)).font(.caption2).foregroundStyle(Theme.muted) } }
+                AxisValueLabel { if let d = v.as(Double.self) { Text(d >= 100_000 ? "$\(Fmt.number(d / 1000)) mil" : Fmt.money(d)).font(.caption2).foregroundStyle(Theme.muted) } }
             } }
             .chartXAxis { AxisMarks { AxisValueLabel().foregroundStyle(Theme.muted) } }
             .chartXSelection(value: $selected)
