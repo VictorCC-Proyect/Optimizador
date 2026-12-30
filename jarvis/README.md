@@ -51,4 +51,4 @@ Sources/Services   guardado, Gemini, voz, notificaciones, calendario, alarmas, S
 Sources/UI         pantallas
 ```
 
-GitHub Actions corre las pruebas, compila `Jarvis.ipa` sin firmar y toma capturas de cada pantalla en el simulador (artefacto **Jarvis-capturas**). En una Mac: `brew install xcodegen && cd jarvis && xcodegen generate && open Jarvis.xcodeproj`.
+GitHub Actions corre las pruebas y compila `Jarvis.ipa` sin firmar. Con `[capturas]` en el mensaje del commit, o al ejecutarlo a mano, también fotografía cada pantalla en el simulador (artefacto **Jarvis-capturas**). En una Mac: `brew install xcodegen && cd jarvis && xcodegen generate && open Jarvis.xcodeproj`.
