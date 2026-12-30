@@ -30,7 +30,6 @@ struct LessonView: View {
         NavigationStack {
             VStack(spacing: 14) {
                 BoardView(pages: lesson.pages)
-                    .overlay(alignment: .topTrailing) { if let a = lesson.action, lesson.phase != .preparing { badge(a.title) } }
                 teacher
                 options
                 if writing { field } else { controls }
@@ -76,11 +75,6 @@ struct LessonView: View {
     /// Suelta la voz de inmediato, sin esperar a que termine la animación de cierre.
     private func leave() { lesson.close(); dismiss() }
 
-    private func badge(_ t: String) -> some View {
-        Text(t).font(.caption.weight(.semibold)).foregroundStyle(Chalk.edge).padding(.horizontal, 10).padding(.vertical, 5).background(Chalk.yellow, in: Capsule()).padding(16)
-            .accessibilityLabel("El maestro eligió: \(t)")
-    }
-
     // MARK: El maestro
 
     private var orbPhase: Voice.Phase {
@@ -107,20 +101,24 @@ struct LessonView: View {
     private var teacher: some View {
         HStack(spacing: 12) {
             Orb(phase: orbPhase, level: voice.level).frame(width: 66, height: 66)
-            Text(line.text).font(.subheadline.weight(.medium)).foregroundStyle(line.color).lineLimit(4).minimumScaleFactor(0.85)
-                .frame(maxWidth: .infinity, minHeight: 66, alignment: .leading)
-                .contentTransition(.opacity)
+            VStack(alignment: .leading, spacing: 3) {
+                // Qué entendió el maestro que necesitas.
+                if let a = lesson.action, lesson.phase != .preparing { Text(a.title).font(.caption.weight(.bold)).foregroundStyle(Chalk.yellow) }
+                Text(line.text).font(.subheadline.weight(.medium)).foregroundStyle(line.color).lineLimit(4).minimumScaleFactor(0.8)
+                    .contentTransition(.opacity)
+            }.frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(minHeight: 92) // fijo, para que el pizarrón no cambie de tamaño
     }
 
     // MARK: Qué puede pedir
 
     @ViewBuilder private var options: some View {
         switch lesson.phase {
-        case .waiting, .listening, .paused:
+        case .waiting, .listening, .paused, .explaining, .preparing:
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    if lesson.phase != .paused {
+                    if lesson.phase == .waiting || lesson.phase == .listening {
                         ForEach(lesson.replies, id: \.self) { r in Chip(title: r, on: true) { lesson.ask(r) } }
                         Chip(title: "Entendí, sigue", icon: "forward.fill") { lesson.ask("Entendí, sigue.") }
                     }
@@ -129,6 +127,8 @@ struct LessonView: View {
             }
             .contentMargins(.horizontal, 14, for: .scrollContent)
             .padding(.horizontal, -14)
+            .disabled(lesson.phase == .preparing)
+            .opacity(lesson.phase == .preparing ? 0.4 : 1)
         case .finished:
             HStack(spacing: 8) {
                 Chip(title: "Hazme un quiz", icon: "questionmark.bubble", on: true) { openQuiz() }
@@ -137,7 +137,6 @@ struct LessonView: View {
             }
         case .failed:
             HStack { Chip(title: "Reintentar", icon: "arrow.clockwise", on: true) { lesson.retry() }; Spacer() }
-        case .preparing, .explaining: EmptyView()
         }
     }
 

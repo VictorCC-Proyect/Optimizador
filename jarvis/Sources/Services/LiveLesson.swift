@@ -36,6 +36,8 @@ final class LiveLesson: ObservableObject {
     private var saved = 0
     private var arriving = false
     private var closing = false
+    /// Cuándo termina de escribirse lo último que puso.
+    private var writingUntil = Date.distantPast
     private var failure: String?
     private var unsaid: [LessonStep] = []
     private var work: Task<Void, Never>?
@@ -234,7 +236,7 @@ final class LiveLesson: ObservableObject {
         if written == 0 { write(upTo: 1) }
         guard !step.say.isEmpty else {
             write(upTo: step.board.count)
-            after(2) { $0.next() }
+            after(1 + max(1, writingUntil.timeIntervalSinceNow)) { $0.next() }
             return
         }
         var s = store.data.settings
@@ -246,6 +248,7 @@ final class LiveLesson: ObservableObject {
         let board = steps[index].board
         while written < min(n, board.count) {
             pages[pages.count - 1].items.append(Written(item: board[written]))
+            writingUntil = Date().addingTimeInterval(board[written].seconds)
             written += 1
         }
     }
@@ -261,7 +264,7 @@ final class LiveLesson: ObservableObject {
     private func spoken() {
         guard phase == .explaining, steps.indices.contains(index) else { return }
         write(upTo: steps[index].board.count)
-        after(0.45) { $0.next() }
+        after(min(5, max(0.45, writingUntil.timeIntervalSinceNow + 0.3))) { $0.next() }
     }
 
     private func after(_ seconds: Double, _ then: @escaping @MainActor (LiveLesson) -> Void) {

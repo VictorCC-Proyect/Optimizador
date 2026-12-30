@@ -34,4 +34,6 @@ done
 # La clase de verdad, con voz: a los 5 s apenas empieza y a los 22 s ya debe haber avanzado sola.
 shot clase-real-1 5 -demo -screen clase-real
 shot clase-real-2 22 -demo -screen clase-real
+shot clase-real-3 38 -demo -screen clase-real
+shot clase-real-4 65 -demo -screen clase-real
 exit $FAILED

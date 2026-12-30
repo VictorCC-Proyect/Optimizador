@@ -132,7 +132,7 @@ struct TutorHome: View {
                         Orb(phase: .idle, level: 0).frame(width: 64, height: 64)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Tu maestro particular").font(.headline)
-                            Text("Dime el tema, manda foto del pizarrón o un PDF.").font(.subheadline).foregroundStyle(Theme.muted)
+                            Text("Te lo explico con mi voz y un pizarrón, o por escrito.").font(.subheadline).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     if !store.data.subjects.isEmpty {
@@ -148,7 +148,7 @@ struct TutorHome: View {
                     UnderstandingPicker(level: $level)
                     Button { startClass() } label: {
                         Label(level == .bien ? "Dame un repaso en el pizarrón" : "Empezar la clase en el pizarrón", systemImage: "person.wave.2.fill").font(.headline).frame(maxWidth: .infinity, minHeight: 38)
-                    }.buttonStyle(.borderedProminent).foregroundStyle(Theme.bg).disabled(topic.trimmed.isEmpty)
+                    }.buttonStyle(.borderedProminent).foregroundStyle(topic.trimmed.isEmpty ? Theme.muted : Theme.bg).disabled(topic.trimmed.isEmpty)
                     Text("O por escrito").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     Flow {
                         Chip(title: "Explícame desde cero", icon: "lightbulb") { start("Explícame «%@» desde cero, con ejemplos.") }

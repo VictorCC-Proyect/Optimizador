@@ -64,6 +64,22 @@ enum BoardItem: Equatable {
         }
     }
 
+    /// Segundos que tarda en escribirse un texto con gis.
+    static func seconds(_ text: String) -> Double { min(2.2, 0.15 + Double(text.count) * 0.035) }
+
+    /// Lo que tarda en quedar escrito completo; el maestro no pasa a lo siguiente antes de eso.
+    var seconds: Double {
+        func t(_ s: String?) -> Double { Self.seconds(s ?? "") }
+        switch self {
+        case .title(let s), .text(let s), .formula(let s), .step(let s), .bullet(let s), .question(let s): return t(s)
+        case .example(let s, let l): return 0.3 + t(s) + (l.isEmpty ? 0 : Double(l.count - 1) * 0.9 + t(l.last))
+        case .table(let r): return Double(r.count - 1) * 0.6 + (r.last?.map { t($0) }.max() ?? 0)
+        case .flow(let n, let loop): return Double(n.count - 1) * 0.7 + t(n.last) + (loop ? 1.2 : 0)
+        case .map(_, let l): return 0.6 + Double(max(0, l.count - 1)) * 0.7 + t(l.last)
+        case .bars(let b): return Double(b.count) * 0.6 + 0.3
+        }
+    }
+
     /// Lo mismo en Markdown, para guardar los apuntes de la clase.
     var markdown: String {
         switch self {

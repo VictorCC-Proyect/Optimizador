@@ -418,6 +418,8 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(t.steps[2].board, [.question("¿x³?"), .flow(["A", "B", "C"], loop: true), .map("Centro", ["Uno", "Dos"])])
         XCTAssertEqual(t.replies, ["3x²", "x²"])
         XCTAssertFalse(t.done)
+        for b in t.steps.flatMap(\.board) { XCTAssertTrue((0.1...8).contains(b.seconds), "\(b)") }
+        XCTAssertGreaterThan(t.steps[2].board[1].seconds, t.steps[2].board[0].seconds)
         XCTAssertTrue(LessonStep.notes(t.steps).contains("| Función | Derivada |\n| --- | --- |"))
     }
 

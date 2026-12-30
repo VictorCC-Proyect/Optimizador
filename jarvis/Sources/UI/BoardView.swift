@@ -39,8 +39,6 @@ struct ChalkText: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = 0.0
 
-    static func seconds(_ text: String) -> Double { min(2.2, 0.15 + Double(text.count) * 0.035) }
-
     var body: some View {
         Writing(text: text, color: color, shown: shown)
             .fixedSize(horizontal: false, vertical: true)
@@ -48,7 +46,7 @@ struct ChalkText: View {
             .accessibilityLabel(text)
             .onAppear {
                 guard fresh, !reduceMotion else { shown = 1; return }
-                withAnimation(.linear(duration: Self.seconds(text)).delay(delay)) { shown = 1 }
+                withAnimation(.linear(duration: BoardItem.seconds(text)).delay(delay)) { shown = 1 }
             }
     }
 }
@@ -80,13 +78,13 @@ struct BoardItemView: View {
         case .title(let t):
             VStack(alignment: .leading, spacing: 4) {
                 ChalkText(text: t, color: Chalk.yellow).font(Chalk.font(27, bold: true))
-                Capsule().fill(Chalk.yellow.opacity(0.7)).frame(width: 90, height: 3).rotationEffect(.degrees(-0.8)).modifier(Appear(delay: ChalkText.seconds(t)))
+                Capsule().fill(Chalk.yellow.opacity(0.7)).frame(width: 90, height: 3).rotationEffect(.degrees(-0.8)).modifier(Appear(delay: BoardItem.seconds(t)))
             }
         case .text(let t): ChalkText(text: t).font(Chalk.font(20))
         case .formula(let t):
             ChalkText(text: t, color: Chalk.blue).font(Chalk.font(25, bold: true)).multilineTextAlignment(.center)
                 .padding(.horizontal, 18).padding(.vertical, 10)
-                .overlay { RoundedRectangle(cornerRadius: 12).stroke(Chalk.blue.opacity(0.75), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [38, 3, 14, 2])).modifier(Appear(delay: ChalkText.seconds(t))) }
+                .overlay { RoundedRectangle(cornerRadius: 12).stroke(Chalk.blue.opacity(0.75), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [38, 3, 14, 2])).modifier(Appear(delay: BoardItem.seconds(t))) }
                 .frame(maxWidth: .infinity)
         case .step(let t): line("arrow.right", Chalk.green, t)
         case .bullet(let t): line("circle.fill", Chalk.white, t, small: true)
@@ -96,7 +94,7 @@ struct BoardItemView: View {
                 ChalkText(text: "Ejemplo", color: Chalk.pink).font(Chalk.font(17, bold: true))
                 if !t.isEmpty { ChalkText(text: t, delay: 0.3).font(Chalk.font(20)) }
                 ForEach(Array(lines.enumerated()), id: \.offset) { i, l in
-                    ChalkText(text: l, color: i == lines.count - 1 && lines.count > 1 ? Chalk.yellow : Chalk.white, delay: 0.3 + ChalkText.seconds(t) + Double(i) * 0.9).font(Chalk.font(20)).padding(.leading, 14)
+                    ChalkText(text: l, color: i == lines.count - 1 && lines.count > 1 ? Chalk.yellow : Chalk.white, delay: 0.3 + BoardItem.seconds(t) + Double(i) * 0.9).font(Chalk.font(20)).padding(.leading, 14)
                 }
             }
             .padding(.leading, 14)
@@ -225,10 +223,15 @@ struct BoardView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
+                .padding(.bottom, pages.count > 1 ? 44 : 0) // lugar para las flechas
                 .id(page.id)
             }
             .scrollBounceBehavior(.basedOnSize)
             .onChange(of: page.items.count) { withAnimation(.easeOut(duration: 0.4)) { proxy.scrollTo("fin", anchor: .bottom) } }
+            .onChange(of: page.id) {
+                if looking == nil { proxy.scrollTo("fin", anchor: .bottom) } else if let first = page.items.first { proxy.scrollTo(first.id, anchor: .top) }
+            }
+            .onAppear { proxy.scrollTo("fin", anchor: .bottom) }
         }
         .background {
             RadialGradient(colors: [Chalk.board, Chalk.edge], center: .center, startRadius: 60, endRadius: 520)
