@@ -39,8 +39,8 @@ export class UI {
   toast(text, o = {}) { const t = h('div.toast' + (o.cls ? '.' + o.cls : ''), o.icon && ico(o.icon, 22), o.html ? h('span', { html: o.html }) : h('span', text)); this.toasts.append(t); while (this.toasts.childElementCount > 3) this.toasts.firstChild.remove(); setTimeout(() => t.classList.add('out'), o.dur ?? 2300); setTimeout(() => t.remove(), (o.dur ?? 2300) + 400); return t; }
   banner(title, sub, o = {}) { const b = h('div.banner' + (o.cls ? '.' + o.cls : ''), o.papel !== false && h('div', { html: papel(7) }), sub && !o.subBelow && h('small', sub), h('h2', { style: o.font ? { fontFamily: o.font } : {} }, title), sub && o.subBelow && h('small', sub)); this.pops.append(b); const d = o.dur ?? 2600; setTimeout(() => b.classList.add('out'), d); setTimeout(() => b.remove(), d + 600); return b; }
   // Texto que salta en la pantalla (x,y en pixeles)
-  pop(x, y, text, cls = '') { if (this.pops.childElementCount > 26) return; const p = h('div.pop' + (cls ? '.' + cls : ''), { style: { left: x + 'px', top: y + 'px' } }, text); this.pops.append(p); setTimeout(() => p.remove(), 900); }
-  pop3(v, text, cls) { const p = this.app.project(v); if (p.z < 1) this.pop(p.x, p.y, text, cls); }
+  pop(x, y, text, cls = '') { if (this.pops.childElementCount > 26) return; const p = h('div.pop' + (cls ? '.' + cls : ''), { style: { left: x + 'px', top: y + 'px' } }, text); this.pops.append(p); setTimeout(() => p.remove(), 900); return p; }
+  pop3(v, text, cls) { const p = this.app.project(v); if (p.z < 1) return this.pop(p.x, p.y, text, cls); }
   hint(text, o = {}) { this.hintEl?.remove(); if (!text) return; const e = (this.hintEl = h('div.hint', o.gesture && h('div.gest.' + o.gesture, h('i')), o.icon && ico(o.icon, 26), h('span', text))); this.pops.append(e); if (o.dur) setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 350); }, o.dur); return e; }
   // ——— Diálogos ———
   // lines: [{who, name, color, text, voice, mood}]; onLine se usa para mover la cámara y la boca.

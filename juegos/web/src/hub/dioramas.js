@@ -13,6 +13,8 @@ import { Ella } from '../games/llorona/ella.js';
 import { RIV, MASCARAS, pintaMascara } from '../games/lucha/rivales.js';
 import { enmascara } from '../games/lucha/mascaras.js';
 import { kit, P as KP } from '../gfx/kit.js';
+import { CFG_TORTUGA, maqueta, tormenta, RP } from '../games/tortuga/mundo.js';
+import { crea } from '../games/tortuga/guardias.js';
 
 const V3 = THREE.Vector3, _a = new V3();
 // Ayudante para poner cosas sobre una isla
@@ -47,6 +49,11 @@ export const DIORAMAS = {
   async lucha(d, next) {
     const r = kit((k) => { k.Z('lona', KP('rayas', 6, 6, '#fff1d6', '#ffe0b0', '#ff5f86', '#14c7c0', 0.05), { polar: 1, len: 1 }).cyl([0, 0.62, 0], [0, 0.72, 0], 2.2, 2.2, { seg: 4, cap: 1 }); k.Z('falda', KP('zigzag', 7, 1.2, '#d61f45', '#8f0f35', '#ffd23f', '#14d6c9', 0.12), { len: 0.6 }).cyl([0, 0, 0], [0, 0.63, 0], 2.16, 2.2, { seg: 4 }); const e = 1.5; k.Z('poste', KP('greca', 3, 6, '#ffd23f', '#ff9d1c', '#d61f45', '#fff', 0.3), { len: 1.4 }); for (const x of [-e, e]) for (const z of [-e, e]) { k.cyl([x, 0.6, z], [x, 2.05, z], 0.085, 0.075, { seg: 8, cap: 1 }).ball([x, 2.12, z], 0.13, { seg: 8 }); } [['#fff3c4', 1.15], ['#ff5fa8', 1.5], ['#14d6c9', 1.86]].forEach(([c, y], i) => { k.Z('c' + i, KP('liso', 1, 1, c, c, c, c, 0.25)); for (const q of [[-e, -e, e, -e], [e, -e, e, e], [e, e, -e, e], [-e, e, -e, -e]]) if (q[1] !== e || q[3] !== e) k.cyl([q[0], y, q[1]], [q[2], y, q[3]], 0.035, 0.035, { seg: 6 }); }); }, { bev: 0.03, edgeW: 0.008 }); d.add(new THREE.Mesh(r.geo, r.mat), 0.35, 0, -0.45, 1, 0.12); await next();
     const A = ['tamal', 'chancla'].map((id, i) => { const f = RIV[id], M = MASCARAS[id], c = d.char({ ...f.cfg, paint: { ...(f.cfg.paint || {}), ...pintaMascara(M) } }, { x: i ? 1.05 : -0.35, y: 0.72, z: -0.35, yaw: i ? -1.1 : 1.1, s: 1.08, anim: 'idle', mood: 'furia' }); enmascara(c, M); return c; }); await next(); let w = 1.5, n = 0; d.tick((dt) => { w -= dt; if (w < 0) { const a = A[n % 2], b = A[(n + 1) % 2]; n++; w = rnd(1.4, 2.6); a.play(rpick(['atk1', 'atk2', 'atk3']), 0.45); setTimeout(() => { b.play?.('hurt', 0.5); b.squash?.(0.75); }, 190); if (rnd() < 0.3) setTimeout(() => a.play?.('cheer', 1.1), 700); } }); d.hero = { x: -1.75, z: 1.75, yaw: 0.35, anim: 'cheer' };
+  },
+  async tortuga(d, next) {
+    const T = d.quad(CFG_TORTUGA, { x: -0.36, z: -0.5, s: 1.36, yaw: 0.52, mood: 'feliz', opts: { glow: 0.4, rim: '#ffcf8a' } }); T.set('auto'); await next(); const { aro } = maqueta(T); await next();
+    const G = ['aguila', 'ajolote', 'conejo', 'calaca', 'jaguar'].map((id, i) => { const a = (i / 5) * TAU, c = crea(id); aro.add(c.root); c.root.position.set(Math.sin(a) * RP, 0.17, Math.cos(a) * RP); c.yaw = a; c.scale = 1.75; c.set('idle'); d.L.push(c); return c; }); await next();
+    const st = tormenta(3.05, 3.0); st.rotation.y = 0.12; d.g.add(st); st.renderOrder = 1; let w = 2; d.tick((dt, t) => { aro.rotation.y += dt * 0.32; const u = st.u; u.uT.value += dt * 1.6; u.uR.value = Math.max(0, u.uR.value - dt * 3); const o = u.uO.value; o.x = Math.min(1, Math.max(0, Math.sin(t * 0.6) * 3)); o.y = Math.min(1, Math.max(0, Math.sin(t * 0.6 + 2.1) * 3)); o.z = Math.min(1, Math.max(0, Math.sin(t * 0.6 + 4.2) * 3)); u.uM.value.set(Math.sin(t * 0.7), 0); w -= dt; if (w < 0) { w = rnd(0.7, 1.8); rpick(G).play(rpick(['cheer', 'atk1', 'jump', 'dance']), 1); if (rnd() < 0.25) u.uR.value = 1; } }); d.hero = { x: 0.71, z: 1.46, y: 1.7, yaw: 0.3, anim: 'cheer', s: 0.56 };
   },
 };
 export { rpick, hyp, TAU };
