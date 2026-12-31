@@ -1,0 +1,27 @@
+{
+  "name": "alebria",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Alebria: juegos 3D sin internet para iPhone",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@fontsource/bowlby-one": "6.0.0",
+    "@fontsource/bungee": "6.0.2",
+    "@fontsource/chango": "6.0.0",
+    "@fontsource/dela-gothic-one": "6.0.1",
+    "@fontsource/grenze-gotisch": "6.0.2",
+    "@fontsource/londrina-solid": "6.0.0",
+    "@fontsource/outfit": "6.0.1",
+    "@fontsource/sansita-swashed": "6.0.2",
+    "@fontsource/shrikhand": "6.0.0",
+    "@fontsource/titan-one": "6.0.1",
+    "esbuild": "0.28.2"
+  }
+}
