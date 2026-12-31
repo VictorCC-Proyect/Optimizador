@@ -14,6 +14,7 @@ import { RIV, MASCARAS, pintaMascara } from '../games/lucha/rivales.js';
 import { enmascara } from '../games/lucha/mascaras.js';
 import { kit, P as KP } from '../gfx/kit.js';
 import { CFG_TORTUGA, maqueta, tormenta, RP } from '../games/tortuga/mundo.js';
+import { maqueta as volcan } from '../games/volcan/maqueta.js';
 import { crea } from '../games/tortuga/guardias.js';
 
 const V3 = THREE.Vector3, _a = new V3();
@@ -55,5 +56,6 @@ export const DIORAMAS = {
     const G = ['aguila', 'ajolote', 'conejo', 'calaca', 'jaguar'].map((id, i) => { const a = (i / 5) * TAU, c = crea(id); aro.add(c.root); c.root.position.set(Math.sin(a) * RP, 0.17, Math.cos(a) * RP); c.yaw = a; c.scale = 1.75; c.set('idle'); d.L.push(c); return c; }); await next();
     const st = tormenta(3.05, 3.0); st.rotation.y = 0.12; d.g.add(st); st.renderOrder = 1; let w = 2; d.tick((dt, t) => { aro.rotation.y += dt * 0.32; const u = st.u; u.uT.value += dt * 1.6; u.uR.value = Math.max(0, u.uR.value - dt * 3); const o = u.uO.value; o.x = Math.min(1, Math.max(0, Math.sin(t * 0.6) * 3)); o.y = Math.min(1, Math.max(0, Math.sin(t * 0.6 + 2.1) * 3)); o.z = Math.min(1, Math.max(0, Math.sin(t * 0.6 + 4.2) * 3)); u.uM.value.set(Math.sin(t * 0.7), 0); w -= dt; if (w < 0) { w = rnd(0.7, 1.8); rpick(G).play(rpick(['cheer', 'atk1', 'jump', 'dance']), 1); if (rnd() < 0.25) u.uR.value = 1; } }); d.hero = { x: 0.71, z: 1.46, y: 1.7, yaw: 0.3, anim: 'cheer', s: 0.56 };
   },
+  volcan,
 };
 export { rpick, hyp, TAU };

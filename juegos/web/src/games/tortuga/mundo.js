@@ -60,14 +60,8 @@ const PUESTO = () => kit((k) => { k.Z('l', P('greca', 16, 1.6, '#fff3dc', '#ffe3
 export const CFG_TORTUGA = { kind: 'tortuga', h: 0.036, style: 'selva', palette: { a: '#12a88f', b: '#0b5f8a', c: '#ffc53a', d: '#ff8a5c', e: '#fff3dc', k: '#06202e' }, eyes: { iris: '#ffb01f', iris2: '#8a2a00', lid: '#0f8f8a', size: 1.0 }, paint: { shell: P('mezcla', 20, 9, '#e0522a', '#a51f4a', '#ffd23f', '#fff3c4', 0.22), rim: P('petalos', 8, 4, '#ffb01f', '#ff6a00', '#8a1f9e', '#fff3c4', 0.25), body: P('escamas', 26, 12, '#12a88f', '#0b5f8a', '#8dffc4', '#ffe14d', 0.2) } };
 export const CFG_NEGRA = { kind: 'tortuga', h: 0.04, style: 'greca', palette: { a: '#2a1440', b: '#12081f', c: '#ff2d9e', d: '#4a1f6a', e: '#8a3cff', k: '#05020a' }, eyes: { iris: '#ff3da0', iris2: '#ff9d1c', lid: '#1a0a2a', sclera: '#2a0a2a', size: 1.0, slit: 1, glow: 2.4 }, paint: { shell: P('mezcla', 18, 8, '#1d0d33', '#0b0516', '#ff2d9e', '#8a3cff', 1.1), rim: P('zigzag', 5, 4, '#3a1a5a', '#12081f', '#ff2d9e', '#8a3cff', 1.2) } };
 
-// ——— Suelo que corre ———
-function suelo() {
-  const c7 = () => Array.from({ length: 7 }, () => new THREE.Color()), u = { uS: { value: 0 }, uA: { value: c7() }, uB: { value: c7() }, uKA: { value: 0 }, uKB: { value: 0 }, uF: { value: 1e6 }, uT: { value: 0 }, uOsc: { value: 1 }, uMar: { value: 1e6 }, uSol: { value: 0 } }, m = new THREE.MeshStandardMaterial({ roughness: 0.86, envMapIntensity: 0.7 }); m.userData.u = u; m.customProgramCacheKey = () => 'suelotor';
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=(modelMatrix*vec4(position,1.)).xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec2 vG; uniform float uS,uKA,uKB,uF,uT,uOsc,uMar,uSol; uniform vec3 uA[7],uB[7]; vec3 gE; float gR; ${NOISE_GLSL}
-float px; float st(float d){ return smoothstep(px,-px,d); }
+// Parcelas pintadas: campos (k 0), desierto (1) y costa (2). Necesita gE, gR, uT y el ruido
+export const BIO_GLSL = /* glsl */`float px; float st(float d){ return smoothstep(px,-px,d); }
 vec3 bio(vec2 p,float k,vec3 a,vec3 b,vec3 c,vec3 d,vec3 e,vec3 f,vec3 g){
   float cx=sin(p.y*.045)*1.3, x=p.x-cx, bw=7.2+.55*sin(p.y*.31)+.4*sin(p.y*.83+x*.02), ax=abs(x), sd=sign(x), n=fbm(p*.22), n2=vnoise(p*2.3); vec3 r;
   if(k>.5&&k<1.5){ float h=fbm(p*.045+3.)*9.; r=mix(a,b,smoothstep(.25,.75,fract(h*.5)))*(.8+.4*n); float fd=smoothstep(.9,.2,px); float l=abs(fract(h)-.5); float w=fwidth(h)*.9; r=mix(r,g,smoothstep(.035+w,.035,.5-l)*.55); r=mix(r,d,smoothstep(.02+w,.02,abs(l-.18))*.4);
@@ -83,7 +77,15 @@ vec3 bio(vec2 p,float k,vec3 a,vec3 b,vec3 c,vec3 d,vec3 e,vec3 f,vec3 g){
   // Camino
   float cm=st(ax-bw); vec3 q=c*(.72+.55*n)*(.93+.12*n2); vec2 pi=floor(p/1.1); vec2 po=(fract(p/1.1)-.5-.3*(hash22(pi)-.5))*1.1; float ph=hash12(pi+9.); q=mix(q,mix(c*1.35,g,.35),st(length(po*vec2(1.,1.25))-.1-.2*ph)*step(.62,ph)*smoothstep(.6,.15,px)); float hu=st(abs(abs(x)-2.8)-.55); q*=1.-.12*hu*(.5+.5*n2);
   float eb=bw-ax; float tz=abs(fract(p.y/1.5)-.5)*2.; q=mix(q,mix(e,d,step(.5,fract(p.y/3.))),st(eb-.78*(1.-tz)-.06)); q=mix(q,g,st(abs(eb-.95)-.07)); return mix(r,q,cm); }
-vec3 sue(){ vec2 p=vG; p.y+=uS; px=max(length(dFdx(p)),length(dFdy(p)))*.75+1e-5; gE=vec3(0.); gR=0.; vec3 c; float fr=p.y-uF+(vnoise(p*.35)-.5)*5.; if(fr<0.) c=bio(p,uKA,uA[0],uA[1],uA[2],uA[3],uA[4],uA[5],uA[6]); else c=bio(p,uKB,uB[0],uB[1],uB[2],uB[3],uB[4],uB[5],uB[6]); if(abs(fr)<.5){ c=vec3(1.,.8,.3); gE=c; }
+`;
+// ——— Suelo que corre ———
+function suelo() {
+  const c7 = () => Array.from({ length: 7 }, () => new THREE.Color()), u = { uS: { value: 0 }, uA: { value: c7() }, uB: { value: c7() }, uKA: { value: 0 }, uKB: { value: 0 }, uF: { value: 1e6 }, uT: { value: 0 }, uOsc: { value: 1 }, uMar: { value: 1e6 }, uSol: { value: 0 } }, m = new THREE.MeshStandardMaterial({ roughness: 0.86, envMapIntensity: 0.7 }); m.userData.u = u; m.customProgramCacheKey = () => 'suelotor';
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=(modelMatrix*vec4(position,1.)).xz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vG; uniform float uS,uKA,uKB,uF,uT,uOsc,uMar,uSol; uniform vec3 uA[7],uB[7]; vec3 gE; float gR; ${NOISE_GLSL}
+${BIO_GLSL}vec3 sue(){ vec2 p=vG; p.y+=uS; px=max(length(dFdx(p)),length(dFdy(p)))*.75+1e-5; gE=vec3(0.); gR=0.; vec3 c; float fr=p.y-uF+(vnoise(p*.35)-.5)*5.; if(fr<0.) c=bio(p,uKA,uA[0],uA[1],uA[2],uA[3],uA[4],uA[5],uA[6]); else c=bio(p,uKB,uB[0],uB[1],uB[2],uB[3],uB[4],uB[5],uB[6]); if(abs(fr)<.5){ c=vec3(1.,.8,.3); gE=c; }
   // Playa y mar del final
   float mr=p.y-uMar+(vnoise(p*.12)-.5)*4.; if(mr>-9.){ float h=fbm(p*.3); vec3 ar=vec3(.86,.62,.40)*(.85+.3*h); c=mix(c,ar,smoothstep(-9.,-6.,mr)); float ol=sin(uT*.9+p.x*.06)*1.3, k=mr-ol; vec3 wa=mix(vec3(.10,.62,.66),vec3(.01,.20,.42),smoothstep(0.,26.,k)); float wv=vnoise(p*.35+vec2(uT*.3,-uT*.5))+vnoise(p*.9-vec2(uT*.4,uT*.3)); wa=mix(wa,vec3(1.,.86,.6),smoothstep(1.35,1.6,wv)*.8); wa=mix(wa,vec3(1.),smoothstep(.9,.2,abs(k-.9))*.9+smoothstep(.5,.1,abs(k-4.-n2h(p)))*.5); float lj=vG.y; vec2 gs=p*vec2(.9,.5)+vec2(uT*.5,-uT*.7); float gl=smoothstep(.62,.9,vnoise(gs)*.5+vnoise(gs*2.3+4.)*.5)*exp(-abs(vG.x+lj*.36+4.)/(5.+lj*.10))*smoothstep(4.,30.,k); gE+=vec3(2.6,1.7,.75)*gl*uSol; float w=smoothstep(-.1,.2,k); c=mix(c,c*.7,smoothstep(-2.6,0.,k)*(1.-w)); c=mix(c,wa,w); gR=-.78*w; gE*=mix(1.,step(.001,gl),w); }
   float mz=smoothstep(-40.,-88.,vG.y+(vnoise(p*.11)-.5)*26.)*uOsc; float ve=smoothstep(.05,.0,abs(vnoise(p*.33+7.)-.5))*smoothstep(.15,.5,mz); c=mix(c,vec3(.045,.012,.08),mz*.93); gE=gE*(1.-mz)+vec3(.9,.08,.55)*ve*uOsc*.9; return c; }`.replace('vec3 sue()', 'float n2h(vec2 p){ return vnoise(p*.4+uT*.2)*2.; }\nvec3 sue()'))

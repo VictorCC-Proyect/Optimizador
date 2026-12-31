@@ -1,0 +1,31 @@
+// La isla del menú: Don Goyo en chiquito, un río de lava que cae por la orilla, un buzón hambriento y Xiuhcóatl asomándose.
+import * as THREE from 'three';
+import { kit, P } from '../../gfx/kit.js';
+import { single } from '../../gfx/sculpt.js';
+import { rnd } from '../../core/math.js';
+import { lavaMat, LAVA, S, C, PI, V3, clamp, smooth } from './pista.js';
+import { Goyo } from './cerros.js';
+import { Xiuh } from './vibora.js';
+import { COSAS, MODELO_TABLA } from './cosas.js';
+const E = 5, Yv = new V3(0, 1, 0), v = new V3(), w = new V3(), q = new V3();
+export async function maqueta(d, next) {
+  const G = new Goyo({ uNe: { value: new THREE.Color('#5a2a7a') }, uNk: { value: new V3(0, 0, -60) } }, 1.75); G.root.scale.setScalar(0.64); G.root.position.set(-0.5, 1.98, -1.3); G.root.rotation.y = 0.12; G.root.traverse((o) => { o.castShadow = o.receiveShadow = true; }); d.g.add(G.root); await next(0.3);
+  // Río: una canaleta pintada que baja por el costado y se derrama
+  const pts = [[0.9, 2.1, -1.95], [1.65, 1.55, -1.45], [2.15, 1.12, -0.55], [2.05, 0.78, 0.5], [1.25, 0.52, 1.4], [0.2, 0.4, 1.85], [-0.95, 0.36, 2.2], [-1.95, 0.24, 2.65], [-2.55, -0.35, 3.0], [-2.8, -1.4, 3.15], [-2.9, -3.2, 3.2]].map((a) => new V3(...a).multiplyScalar(E)), cu = new THREE.CatmullRomCurve3(pts), N = 90, M = 18, r = 4.1, A = 0.98, Wl = 2.7, L = cu.getLength(), pos = [], nor = [], aq = [], ix = [], F = [];
+  for (let i = 0; i <= N; i++) { const t = i / N, p = cu.getPointAt(t), T = cu.getTangentAt(t), R = new V3().crossVectors(T, Yv).normalize(), U = new V3().crossVectors(R, T).normalize(); if (T.y < -0.75) { R.lerp(F[F.length - 1].R, 0.9).normalize(); U.crossVectors(R, T).normalize(); } F.push({ p, T, R, U, t }); for (let j = 0; j <= M; j++) { const a = (j / M - 0.5) * 2 * A, x = S(a) * r, y = (1 - C(a)) * r; v.copy(p).addScaledVector(R, x).addScaledVector(U, y); pos.push(v.x, v.y, v.z); v.copy(R).multiplyScalar(-S(a)).addScaledVector(U, C(a)); nor.push(v.x, v.y, v.z); aq.push(a * r, t * L, Wl, A * r); } }
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j; ix.push(a, a + M + 1, a + 1, a + 1, a + M + 1, a + M + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(aq, 4)); g.setIndex(ix); d.add(new THREE.Mesh(g, lavaMat()), 0, 0, 0, 1 / E);
+  // Talud pintado por fuera
+  const ta = kit((k) => { k.Z('t', P('greca', 8, 3, '#5a1f7a', '#2f1250', '#ffb01f', '#ff3d86', 0.3), { len: 1 }); const X = S(A) * r, Y = (1 - C(A)) * r, b = (f, s, e, y) => { const o = f.p.clone().addScaledVector(f.R, s * (X + e)).addScaledVector(f.U, Y).multiplyScalar(1 / E); if (y) { o.y = 0; } return o; }; for (let i = 0; i < N - 3; i += 3) { const a = F[i], c = F[i + 3]; if (c.t > 0.76) break; for (const s of [-1, 1]) { const Q = [b(a, s, 0), b(c, s, 0), b(c, s, 1.3, 1), b(a, s, 1.3, 1)].map((o) => [o.x, o.y, o.z]); k.face(s > 0 ? Q : Q.reverse(), { fit: [1, 2] }); } } }, { bev: 0.012, edgeW: 0.012 }); d.add(single(ta)); await next(0.5);
+  // Xiuhcóatl
+  const cj = new THREE.Group(), X = new Xiuh(cj, 13, 1.7), K = 0.165; cj.scale.setScalar(K); d.g.add(cj); X.enojo = 0.2; const cp = new THREE.CatmullRomCurve3([[-1.75, 1.75, 0.95], [-2.2, 1.75, 0.35], [-2.65, 1.25, -0.15], [-2.75, 0.5, -0.35], [-2.6, -0.4, -0.3], [-2.4, -1.4, -0.2], [-2.3, -2.6, -0.2], [-2.2, -4.4, -0.2]].map((a) => new V3(...a).divideScalar(K))), LX = cp.getLength(), dir = new V3(); await next(0.75);
+  // Buzón, cartas y timbres
+  const bz = d.add(single(COSAS.buzon()), 2.08, 0.02, 2.05, 0.52, -0.42), tp = d.add(single(COSAS.tapa()), 0, 0, 0, 1), piv = new THREE.Group(); piv.position.set(0, 1.74, 0.56); bz.add(piv); piv.add(tp); const ca = d.add(single(COSAS.carta()), 0, -9, 0, 0.42), qt = COSAS.timbre(), TI = Array.from({ length: 5 }, (_, i) => { const f = F[Math.round(N * (0.58 + i * 0.045))]; return d.add(new THREE.Mesh(qt.geo, qt.mat), f.p.x / E, f.p.y / E + 0.5, f.p.z / E, 0.42); });
+  const fh = F[Math.round(N * 0.47)], hx = fh.p.x / E, hy = fh.p.y / E + 0.13, hz = fh.p.z / E, ya = Math.atan2(fh.T.x, fh.T.z), tb = d.add(single(MODELO_TABLA.obsidiana()), hx, hy, hz, 0.86, ya); tb.rotation.order = 'YXZ'; tb.rotation.x = 0.06; let c = 1.5, vb = 0, b = 0, ap = 0; const fx = d.hub.fx;
+  d.tick((dt, t) => {
+    LAVA.u.uT.value += dt; G.humor = S(t * 0.3) * 0.5; G.hab = t % 9 < 2.2 ? 1 : 0; G.update(dt, t); TI.forEach((m, i) => { m.rotation.y = t * 2 + i * 0.7; m.position.y += (Math.cos(t * 2.4 + i) * 0.05) * dt; });
+    const o = clamp(S(t * 0.55) * 2), e = 0.06; for (let i = 0; i < X.pt.length; i++) { const u = clamp((i * 1.9 * X.esc * 0.98) / LX); cp.getPointAt(u, v); const k = 1 - smooth(4, 12, i); X.pt[i].copy(v); X.pt[i].x += (S(t * 1.1 - i * 0.4) * e * k) / K; X.pt[i].y += (S(t * 1.4 - i * 0.5) * e * 1.3 * k) / K; X.up[i].set(-0.6, 0.6, -0.4).lerp(Yv, i < 3 ? 1 : 0.2).normalize(); } dir.set(hx - 0.2, hy + 0.7, hz).divideScalar(K).sub(X.pt[0]).normalize(); X.boca = 0.08 + o * 0.6; X.update(dt, dir);
+    c -= dt; const f = 0.75; if (c < 0) c = rnd(2.2, 3.4); if (c < f) { const u = 1 - c / f; v.set(hx, hy + 0.8, hz); w.set(2.08, 0.78, 2.05); q.lerpVectors(v, w, u); q.y += S(u * PI) * 0.7; ca.visible = true; ca.position.copy(q); ca.rotation.set(u * 9, u * 6, 0); if (u > 0.93 && !vb) { vb = 6; fx?.confetti?.(d.world({ x: 2.08, y: 1.1, z: 2.1 }), 9, 2.4, 0.07); } } else { ca.visible = false; if (c < 2) vb *= 1; } if (c > f && Math.abs(b) < 0.01 && Math.abs(vb) < 0.1) vb = 0; vb += (-b * 120 - vb * 6) * dt; b += vb * dt; ap += ((c < f + 0.5 && c > 0.05 ? 1 : 0) - ap) * Math.min(1, dt * 9); piv.rotation.x = ap * 1.95; bz.scale.set(0.5 * (1 - b * 0.12), 0.5 * (1 + b * 0.25 + S(t * 6) * 0.012), 0.5 * (1 - b * 0.12)); bz.rotation.z = S(t * 2.4) * 0.05;
+    if (t % 0.09 < dt) fx?.emit({ at: d.world({ x: rnd(-0.3, 0.1) - 0.5, y: 2.95, z: -1.3 }), n: 1, r: 0.2, v: { x: 0, y: 0.8, z: 0 }, sp: 0.4, g: 0.2, life: 1.3, size: 0.09, end: 0, col: ['#ffb01f', '#ff6a1a', '#fff0a8'], sh: 'luz', boost: 1.8, turb: 0.8 });
+  });
+  d.L.push({ update() {}, root: G.root }); d.hero = { x: hx, z: hz, y: hy + 0.1, yaw: ya, anim: 'surf', s: 0.78 };
+}
